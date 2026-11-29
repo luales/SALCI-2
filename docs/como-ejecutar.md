@@ -129,6 +129,14 @@ sqlcmd -S .\SQLEXPRESS -E -C -d SALCI -Q "SELECT COUNT(*) AS tablas FROM sys.tab
 
 Debe devolver 12.
 
+Para probar los tres CRUD (productos, 1:N y N:N) sin dejar datos de prueba:
+
+```bat
+sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -i db\13_crud_demostracion.sql
+```
+
+El script imprime cada `CREATE`/`UPDATE`/`DELETE` y termina con `ROLLBACK`.
+
 ---
 
 ## 4. Publicar el prototipo

@@ -47,6 +47,7 @@ SALCI-2/
 │  ├─ 10_verificacion_rnf.sql       comprueba RNF02 (FK/CHECK) y RNF05 (índices)
 │  ├─ 11_migracion_auditoria_auto.sql    RF13: alertas + triggers AFTER UPDATE
 │  ├─ 12_eliminar_producto.sql     sp_producto_eliminar (borrado físico, CRUD 1)
+│  ├─ 13_crud_demostracion.sql     prueba CRUD 1, 1:N y N:N con ROLLBACK
 │  └─ diagrama.dbml     modelo para dbdiagram.io (Figura 3)
 ├─ docs/
 │  ├─ MER-corregido.md  corrección RF15/RF08 + normalización
@@ -423,6 +424,19 @@ vigencia del token.
 Las alertas RF02 se envían **después del `COMMIT`** con correo/webhook
 mejor esfuerzo: si el destino falla, el movimiento de stock ya confirmado no
 se revierte.
+
+### 6.8 Verificación de los tres CRUD
+
+[`db/13_crud_demostracion.sql`](db/13_crud_demostracion.sql) ejecuta
+`INSERT`, `SELECT`, `UPDATE` y `DELETE` sobre las tres relaciones que pide la
+pauta: **productos** (tabla 1), **proveedores → lotes** (1:N) y
+**ventas ↔ productos** (N:N). Todo ocurre en una transacción y termina con
+`ROLLBACK`, así que se puede ejecutar sobre la semilla sin dejar datos de
+prueba:
+
+```bat
+sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -i db\13_crud_demostracion.sql
+```
 
 ## 7. Correspondencia con la rúbrica
 

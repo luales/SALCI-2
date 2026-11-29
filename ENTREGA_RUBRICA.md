@@ -34,6 +34,7 @@ responsabilidad y ética profesional.
 | Ver las 4 consultas de la pauta | [`db/03_queries.sql`](db/03_queries.sql) |
 | Generar/verificar respaldo | [`db/04_backup.sql`](db/04_backup.sql) |
 | Borrado físico del producto (CRUD 1) | [`db/12_eliminar_producto.sql`](db/12_eliminar_producto.sql) |
+| Probar CRUD 1, 1:N y N:N sin ensuciar la BD | [`db/13_crud_demostracion.sql`](db/13_crud_demostracion.sql) |
 | Verificar RNF y RF13 | [`verificar_rnf.ps1`](verificar_rnf.ps1) |
 | Ver evidencia SQL de RNF | [`db/10_verificacion_rnf.sql`](db/10_verificacion_rnf.sql) |
 | Guion para defender | [`docs/defensa.md`](docs/defensa.md) |
@@ -104,6 +105,15 @@ ajustar `DB_DSN`. El verificador también acepta
 | Tabla 1 — `productos` | [`app/producto_form.php`](app/producto_form.php) | [`app/productos.php`](app/productos.php) | [`app/producto_form.php`](app/producto_form.php) | [`app/producto_eliminar.php`](app/producto_eliminar.php) + [`db/12_eliminar_producto.sql`](db/12_eliminar_producto.sql) (borrado físico) |
 | 1:N — lotes/proveedores/sucursales | [`app/ingreso_guardar.php`](app/ingreso_guardar.php) | [`app/ingresos.php`](app/ingresos.php), [`app/proveedores.php`](app/proveedores.php) | [`app/ingresos.php`](app/ingresos.php) (`?editar=`) | [`app/lote_anular.php`](app/lote_anular.php) (ajuste de stock) |
 | N:N — ventas/transacciones | [`app/pos.php`](app/pos.php) | [`app/ventas.php`](app/ventas.php), [`app/reportes.php`](app/reportes.php) | [`app/pos_ticket.php`](app/pos_ticket.php) (consulta del comprobante) | [`app/venta_anular.php`](app/venta_anular.php) (devuelve stock y escribe ajuste) |
+
+**Verificación SQL de los tres CRUD:** [`db/13_crud_demostracion.sql`](db/13_crud_demostracion.sql)
+hace `INSERT`/`SELECT`/`UPDATE`/`DELETE` de productos, proveedores→lotes y
+ventas↔productos dentro de una transacción y termina con `ROLLBACK`, dejando la
+base intacta.
+
+```powershell
+sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -i db\13_crud_demostracion.sql
+```
 
 ---
 
@@ -189,6 +199,7 @@ SQL Server las claves foráneas son nativas y se comprueban en
 |---|---|---|
 | Funcionalidad RF01–RF15 | Batería local de HTTP + SQL sobre la semilla | `PASS=67 FAIL=0` |
 | CRUD 1 (productos) completo | Batería específica: alta, lectura, edición, borrado físico y restricción de rol | `PASS=7 FAIL=0` |
+| CRUD 1, 1:N y N:N en SQL | `sqlcmd ... -i db\13_crud_demostracion.sql` | `EXIT=0`; `ROLLBACK` deja la base intacta |
 | Requerimientos no funcionales | `powershell -ExecutionPolicy Bypass -File verificar_rnf.ps1` | `7 correctos, 0 a revisar` |
 | Consultas de la pauta | `sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -I -i db\03_queries.sql` | `EXIT=0` |
 | Esquema desde cero | Ejecutar `db/01_schema.sql` en una BD temporal | 12 tablas, 22 FK, 12 triggers |
