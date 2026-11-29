@@ -102,10 +102,13 @@ Desde la carpeta del proyecto:
 
 ```bat
 sqlcmd -S .\SQLEXPRESS -E -C -i db\01_schema.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\12_eliminar_producto.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\02_seed.sql
 ```
 
 - `01_schema.sql` crea la base `SALCI` si no existe y todas las tablas.
+- `12_eliminar_producto.sql` crea `sp_producto_eliminar`, usado por el botón
+  **Eliminar** del CRUD de productos (borrado físico en una transacción).
 - `02_seed.sql` carga los datos de demostración.
 - `01_schema.sql` ya incluye `productos.precio`, `productos.activo`,
   `lotes.anulado`, las columnas de auditoría de RF13 y el `ck_transacciones_origen`
@@ -251,7 +254,7 @@ Para la evaluación local, la opción recomendada es **cada uno con su base**.
 |---|---|---|
 | HTTP 500 al entrar | No conecta a SQL Server | Revisar `DB_DSN` y que el servicio esté iniciado |
 | `Error Locating Server/Instance Specified` | El nombre de instancia no coincide | Ejecuta `verificar_rnf.ps1` sin parámetros para detectarla, o pasa `-ServerInstance` correcto |
-| `Cannot open database "..."` | Falta crear/cargar la base | Ejecuta las migraciones 05–11 y el seed con tu nombre de base (§0) |
+| `Cannot open database "..."` | Falta crear/cargar la base | Ejecuta las migraciones 05–12 y el seed con tu nombre de base (§0) |
 | "Tu acceso expiró (24 h)" | Venció el JWT | Entrar de nuevo; es el comportamiento esperado de RF05 |
 | `An invalid keyword 'CharacterSet'` | DSN con `CharacterSet` | Quitarlo: `pdo_sqlsrv` usa UTF-8 por defecto |
 | `Login failed for user` | Autenticación | Usar Windows (`DB_USER = null`) o crear login SQL |

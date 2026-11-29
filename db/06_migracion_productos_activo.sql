@@ -1,8 +1,10 @@
 /* =====================================================================
-   PROYECTO SALCI - Migracion 06: baja logica de productos
+   PROYECTO SALCI - Migracion 06: compatibilidad con esquemas v3
    ---------------------------------------------------------------------
-   Agrega productos.activo para dar de baja un producto sin borrar su
-   historial de ventas, lotes ni movimientos. Idempotente.
+   Agrega productos.activo a bases anteriores. Hoy la columna solo se
+   mantiene por compatibilidad: el CRUD de productos hace borrado fisico
+   con el procedimiento de db/12_eliminar_producto.sql (sin "dar de baja").
+   Idempotente.
 
    Ejecutar:
      sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\06_migracion_productos_activo.sql

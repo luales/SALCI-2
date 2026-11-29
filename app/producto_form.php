@@ -16,7 +16,7 @@ if ($id <= 0 && !$esAdmin) {
 
 $producto = null;
 if ($id > 0) {
-    $st = $pdo->prepare('SELECT id, sku, nombre, precio, stock_minimo, activo
+    $st = $pdo->prepare('SELECT id, sku, nombre, precio, stock_minimo
                            FROM productos WHERE id = :id');
     $st->execute([':id' => $id]);
     $producto = $st->fetch();
@@ -98,6 +98,22 @@ $valores = [
                 </p>
             <?php endif; ?>
         </form>
+
+        <?php if ($esAdmin && $id > 0): ?>
+            <?php
+            $confirmar = '¿Eliminar ' . (string) $producto['sku']
+                       . '? Se borrará también su historial.';
+            ?>
+            <form method="post" action="producto_eliminar.php" class="acciones"
+                  data-confirm="<?= e($confirmar) ?>"
+                  onsubmit="return confirm(this.dataset.confirm)">
+                <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
+                <input type="hidden" name="id" value="<?= (int) $id ?>">
+                <button class="btn-mini btn-secundario" type="submit">
+                    Eliminar producto
+                </button>
+            </form>
+        <?php endif; ?>
     </main>
 </body>
 </html>

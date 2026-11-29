@@ -19,7 +19,7 @@ if ($q !== '') {
     $params[':q2']   = '%' . $q . '%';
 }
 
-$sql = 'SELECT p.id, p.sku, p.nombre, p.precio, p.stock_minimo, p.activo,
+$sql = 'SELECT p.id, p.sku, p.nombre, p.precio, p.stock_minimo,
                COALESCE(i.stock, 0) AS stock,
                (SELECT ISNULL(SUM(i2.stock), 0)
                   FROM inventario i2 WHERE i2.producto_id = p.id) AS stock_total
@@ -27,7 +27,7 @@ $sql = 'SELECT p.id, p.sku, p.nombre, p.precio, p.stock_minimo, p.activo,
           LEFT JOIN inventario i
                  ON i.producto_id = p.id AND i.sucursal_id = :suc
          WHERE ' . implode(' AND ', $where) . '
-         ORDER BY p.activo DESC, p.sku';
+         ORDER BY p.sku';
 
 $st = $pdo->prepare($sql);
 $st->execute($params);
@@ -95,13 +95,12 @@ $productos = $st->fetchAll();
                             <th>Mínimo</th>
                             <th>Stock sucursal</th>
                             <th>Stock total</th>
-                            <th>Estado</th>
                             <th>Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                     <?php if (!$productos): ?>
-                        <tr><td colspan="8" class="vacio">No hay productos para ese filtro.</td></tr>
+                        <tr><td colspan="7" class="vacio">No hay productos para ese filtro.</td></tr>
                     <?php endif; ?>
                     <?php foreach ($productos as $p): ?>
                         <?php $critico = (int) $p['stock'] <= (int) $p['stock_minimo']; ?>
@@ -114,20 +113,23 @@ $productos = $st->fetchAll();
                                 <?= (int) $p['stock'] ?>
                             </td>
                             <td><?= (int) $p['stock_total'] ?></td>
-                            <td><?= (int) $p['activo'] === 1 ? 'Activo' : 'De baja' ?></td>
                             <td>
                                 <div class="acciones-tabla">
                                     <a class="btn-mini" href="producto_form.php?id=<?= (int) $p['id'] ?>">
                                         <?= $ctx['es_admin'] ? 'Editar' : 'Ver' ?>
                                     </a>
                                     <?php if ($ctx['es_admin']): ?>
-                                        <form method="post" action="producto_estado.php">
+                                        <?php
+                                        $confirmar = '¿Eliminar ' . (string) $p['sku']
+                                                   . '? Se borrará también su historial.';
+                                        ?>
+                                        <form method="post" action="producto_eliminar.php"
+                                              data-confirm="<?= e($confirmar) ?>"
+                                              onsubmit="return confirm(this.dataset.confirm)">
                                             <input type="hidden" name="csrf" value="<?= e(csrf_token()) ?>">
                                             <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-                                            <input type="hidden" name="accion"
-                                                   value="<?= (int) $p['activo'] === 1 ? 'baja' : 'alta' ?>">
                                             <button class="btn-mini btn-secundario" type="submit">
-                                                <?= (int) $p['activo'] === 1 ? 'Dar de baja' : 'Reactivar' ?>
+                                                Eliminar
                                             </button>
                                         </form>
                                     <?php endif; ?>
@@ -141,7 +143,8 @@ $productos = $st->fetchAll();
         </section>
 
         <p class="nota">
-            La baja es lógica: conserva el historial de ventas, lotes y movimientos.
+            Al eliminar un producto se borran sus existencias, lotes, movimientos,
+            ventas, despachos y alertas asociadas.
         </p>
     </main>
 </body>

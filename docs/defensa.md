@@ -46,7 +46,7 @@ Mostrar `docs/MER-corregido.md` o `db/diagrama.dbml` y decir:
 | 1 | `http://localhost/salci/login.php` → `admin` / `Salci2026!` | Login real contra SQL Server; credencial incorrecta muestra error; sin sesión redirige al login. |
 | 2 | Panel principal | Muestra `DB_NAME()`, driver `sqlsrv`, versión, stock crítico y despachos pendientes. Al lado, “Token RF05 (JWT HS256)” con su vigencia de 24 h. Captura `panel-admin.png`. |
 | 3 | **Punto de venta** → agregar un producto → **Cobrar** | Se crea `ventas` + `venta_detalle` en una sola transacción, descuenta `inventario`, inserta movimiento y muestra el ticket. |
-| 4 | **Productos** → crear, editar, dar de baja y reactivar | CRUD de la tabla 1. Baja lógica con `activo = 0`; el POS deja de mostrarlo. Captura `productos.png`. |
+| 4 | **Productos** → crear, editar, ver y eliminar | CRUD completo de la tabla 1. Alta con `inventario` en 0 por sede, edición y **borrado físico** con confirmación (se limpia su historial). Captura `productos.png`. |
 | 5 | **Ingresos** → nuevo lote con proveedor → anularlo | CRUD de la tabla 2 (1:N): alta registra `INGRESO`; anular revierte con `AJUSTE` sin borrar el lote por sus FK. Captura `ingresos.png`. |
 | 6 | **Despachos** → crear → `EN_RUTA` → `COMPLETADO` | RF09 con estados y `fecha_entrega`. Captura `despachos.png`. |
 | 7 | **Transferencias** → origen Chillán, destino Concepción | RF12: un mismo `grupo_id` con `TRANSFERENCIA_SALIDA` + `TRANSFERENCIA_INGRESO`; stock original no cambia, se mueve entre sedes. Captura `transferencias.png`. |
@@ -104,10 +104,14 @@ Se emite un JWT HS256 firmado con `JWT_SECRET` que lleva `sub`, `rol`,
 SameSite=Lax) para no exponerlo a JavaScript; `auth_require()` valida firma y
 vencimiento antes de cada página. Al vencer, cierra sesión y avisa en el login.
 
-**¿Por qué baja lógica en vez de `DELETE`?**
-Los lotes, ventas y usuarios tienen historial y foreign keys. Borrarlos
-rompería el kardex o la auditoría. Por eso se usa `activo = 0`,
-`lotes.anulado = 1` y `ventas.estado = 'ANULADA'`, con reversa de stock
+**¿Por qué el producto se elimina pero las ventas no?**
+La pauta pide un CRUD real de la tabla 1: crear, leer, actualizar y **borrar**.
+Por eso el producto se elimina físicamente con
+`sp_producto_eliminar` ([`db/12_eliminar_producto.sql`](../db/12_eliminar_producto.sql)),
+que limpia en una transacción sus existencias, lotes, movimientos, ventas,
+despachos y alertas para no dejar FK huérfanas. En cambio, lotes, ventas y
+usuarios conservan su historial: usan `lotes.anulado = 1`,
+`ventas.estado = 'ANULADA'` y `usuarios.activo = 0`, con reversa de stock
 cuando corresponde.
 
 **¿Cómo se generó el respaldo?**

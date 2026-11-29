@@ -40,12 +40,13 @@ SALCI-2/
 │  ├─ 03_queries.sql    las 4 consultas de la pauta + apoyo
 │  ├─ 04_backup.sql     respaldo .bak + verificación
 │  ├─ 05_migracion_pos.sql  agrega productos.precio a bases v3 ya creadas
-│  ├─ 06_migracion_productos_activo.sql  baja lógica de productos
+│  ├─ 06_migracion_productos_activo.sql  compatibilidad con esquemas v3
 │  ├─ 07_migracion_lotes_anulado.sql     anulación de ingresos (RF04)
 │  ├─ 08_migracion_auditoria.sql         columnas de auditoría (RF13)
 │  ├─ 09_migracion_ajuste_origen.sql     reversas ligadas a lote/venta
 │  ├─ 10_verificacion_rnf.sql       comprueba RNF02 (FK/CHECK) y RNF05 (índices)
 │  ├─ 11_migracion_auditoria_auto.sql    RF13: alertas + triggers AFTER UPDATE
+│  ├─ 12_eliminar_producto.sql     sp_producto_eliminar (borrado físico, CRUD 1)
 │  └─ diagrama.dbml     modelo para dbdiagram.io (Figura 3)
 ├─ docs/
 │  ├─ MER-corregido.md  corrección RF15/RF08 + normalización
@@ -77,7 +78,7 @@ SALCI-2/
    ├─ productos.php        CRUD de la tabla 1 (catálogo global)
    ├─ producto_form.php    alta / edición / consulta
    ├─ producto_guardar.php INSERT/UPDATE con inventario por sucursal
-   ├─ producto_estado.php  baja lógica (activo = 0)
+   ├─ producto_eliminar.php DELETE físico vía sp_producto_eliminar
    ├─ proveedores.php      CRUD de contrapartes RF08 (1:N con lotes)
    ├─ proveedor_guardar.php / proveedor_estado.php
    ├─ ingresos.php         altas/ediciones/anulación de lotes RF04
@@ -152,7 +153,7 @@ $sql | Set-Content $tmp -Encoding utf8
 sqlcmd -S $server -E -C -b -f 65001 -i $tmp
 ```
 
-Si vienes de una versión anterior, aplica antes las migraciones `05` a `11`
+Si vienes de una versión anterior, aplica antes las migraciones `05` a `12`
 con el mismo reemplazo `USE SALCI;` → `USE <tu-base>;`.
 
 ### 3.1 Instalación nueva (otro equipo)
@@ -161,6 +162,7 @@ con el mismo reemplazo `USE SALCI;` → `USE <tu-base>;`.
 cd "C:\ruta\donde\clonaste\SALCI-2"
 
 sqlcmd -S .\SQLEXPRESS -E -C -i db\01_schema.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\12_eliminar_producto.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\02_seed.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\03_queries.sql
 sqlcmd -S .\SQLEXPRESS -E -C -i db\04_backup.sql
@@ -181,6 +183,7 @@ sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\06_migracion_productos_activo.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\07_migracion_lotes_anulado.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -I -i db\08_migracion_auditoria.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\09_migracion_ajuste_origen.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\12_eliminar_producto.sql
 ```
 
 La migración 08 agrega las columnas de auditoría de RF13; se ejecuta con
@@ -367,11 +370,17 @@ UTF-8, separador `;` y escapa celdas que podrían interpretarse como fórmulas.
 
 ### 6.3 CRUD de productos (tabla 1)
 
-`productos.php` es el ABM del catálogo global. El ADMIN crea, edita y da de baja;
-el OPERADOR solo consulta y ve el stock de su sucursal (RF11). El alta crea
-`inventario` en 0 para todas las sucursales activas y la baja es lógica
-(`activo = 0`, migración 06) para no perder el historial de ventas y lotes.
-Los renglones con `stock <= stock_minimo` se pintan de rojo (RF10).
+`productos.php` es el ABM completo del catálogo global: el ADMIN **crea, lee,
+actualiza y elimina**; el OPERADOR solo consulta y ve el stock de su sucursal
+(RF11). El alta crea `inventario` en 0 para todas las sucursales activas.
+
+Ya no existe “dar de baja”. La eliminación es **física** y se ejecuta en una
+sola transacción mediante `sp_producto_eliminar`
+([`db/12_eliminar_producto.sql`](db/12_eliminar_producto.sql)): antes de borrar
+el producto se limpian sus existencias, lotes, movimientos, detalle de ventas,
+despachos y alertas; las ventas que se quedan sin líneas se eliminan y las
+demás se recalculan. El botón pide confirmación porque se borra el historial
+asociado. Los renglones con `stock <= stock_minimo` se pintan de rojo (RF10).
 
 ### 6.4 Ingresos y proveedores (tabla 2, 1:N · RF04/RF08)
 
@@ -419,9 +428,9 @@ se revierte.
 
 | Indicador de la pauta | Entregable |
 |---|---|
-| Scripts del modelo físico y relaciones | `db/01_schema.sql` |
+| Scripts del modelo físico y relaciones | `db/01_schema.sql` + `db/12_eliminar_producto.sql` |
 | Consultas SQL (login, tabla 1, 1:N, N:N) | `db/03_queries.sql` |
-| Prototipo con interfaz gráfica y CRUD | `app/` (login JWT, panel por rol, CRUD de productos, lotes/proveedores, despachos, transferencias, usuarios, sucursales y ventas N:N; POS, reportes y CSV) |
+| Prototipo con interfaz gráfica y CRUD | `app/` (login JWT, panel por rol, CRUD de productos con borrado físico, lotes/proveedores, despachos, transferencias, usuarios, sucursales y ventas N:N; POS, reportes y CSV) |
 | Prueba en entorno local y respaldo | `db/02_seed.sql` + `db/04_backup.sql` |
 | Normalización hasta 3FN | `docs/auditoria-3FN.md` |
 
