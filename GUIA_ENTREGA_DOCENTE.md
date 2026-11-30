@@ -74,6 +74,7 @@ Completar estos datos (los que falten, ponerlos antes de exportar el PDF):
 ## 5. Checklist antes de entrar
 
 - [ ] `git push` realizado; `main` sin cambios pendientes.
+- [ ] Cada compañero ejecutó `setup_local.ps1` en su copia (JWT propio).
 - [ ] PDF APA exportado con los 4 nombres completos y RUT.
 - [ ] Figuras de casos de uso, BPMN y MER numeradas con título y explicación.
 - [ ] Capturas actualizadas o aclaración de que la demo se hará desde cero.

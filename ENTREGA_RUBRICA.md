@@ -42,6 +42,7 @@ responsabilidad y ética profesional.
 | Guion para defender | [`docs/defensa.md`](docs/defensa.md) |
 | Qué hace cada módulo / funciones repetidas | [`docs/mapa-modulos.md`](docs/mapa-modulos.md) |
 | Instalar en otro equipo | [`docs/como-ejecutar.md`](docs/como-ejecutar.md) |
+| Crear `config.local.php` propio (JWT) | [`setup_local.ps1`](setup_local.ps1) |
 | Modelo y relaciones | [`docs/MER-corregido.md`](docs/MER-corregido.md) · [`db/diagrama.dbml`](db/diagrama.dbml) |
 | Normalización 3FN | [`docs/auditoria-3FN.md`](docs/auditoria-3FN.md) |
 | Capturas del prototipo | [`docs/capturas/`](docs/capturas/) |

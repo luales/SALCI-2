@@ -35,6 +35,7 @@ por Git) y `verificar_rnf.ps1` detecta esos valores automáticamente (ver §3.0)
 
 ```
 SALCI-2/
+├─ setup_local.ps1      crea app/config.local.php con JWT_SECRET propio
 ├─ db/
 │  ├─ 01_schema.sql     12 tablas, 22 FK, 31 índices, 1 vista
 │  ├─ 02_seed.sql       datos de demostración opcionales (borra y recarga)
@@ -112,24 +113,19 @@ tiene otra instancia (por ejemplo `SQLEXPRESS01`) u otra base (por ejemplo
 `prueba`), **no edites** `config.php`: copia la plantilla y ajusta solo tu
 archivo local:
 
-```bat
-copy app\config.local.php.example app\config.local.php
+La forma más rápida es dejar que el repo cree el archivo con una clave propia:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File setup_local.ps1
+# Si tu instancia no es .\SQLEXPRESS:
+powershell -ExecutionPolicy Bypass -File setup_local.ps1 -Dsn 'sqlsrv:Server=.\SQLEXPRESS01;Database=SALCI;TrustServerCertificate=1'
 ```
 
-```php
-define('DB_DSN', 'sqlsrv:Server=.\SQLEXPRESS01;Database=prueba;TrustServerCertificate=1');
-define('JWT_SECRET', 'PEG-AQUI-LA-CLAVE-QUE-GENERES');
-```
-
-Generar la clave de firma (obligatoria; no se versiona):
-
-```bat
-C:\xampp\php\php.exe -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
-```
-
-Pegar el resultado en `JWT_SECRET` dentro de `app/config.local.php`. Si falta o
-sigue el valor de ejemplo, la aplicación muestra un error con la causa y la
-acción correctiva.
+El script copia la plantilla, genera `JWT_SECRET` con PHP y **no sobrescribe** un
+`config.local.php` existente. Si falta o sigue con `PEG-AQUI...`, la aplicación
+muestra el error *“Falta una clave JWT_SECRET válida en app/config.local.php”*.
+No compartas ese archivo: contiene la clave de firma (y, si la configuraste, la
+API key de Resend).
 
 Para comprobar la instalación sin fijar nada a mano:
 

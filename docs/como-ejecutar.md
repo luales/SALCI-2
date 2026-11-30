@@ -183,22 +183,21 @@ La base limpia no trae otros usuarios. Crea los OPERADOR desde **Usuarios** y
 asígnales una sucursal. Los usuarios `admin`, `supervisor` y `cajero.*` con
 clave `Salci2026!` solo aparecen si ejecutas la semilla opcional `02_seed.sql`.
 
-Si tu SQL Server no usa autenticación de Windows, o la instancia tiene otro
-nombre:
+Antes de entrar, cada compañero debe crear su propia configuración local:
 
-```bat
-copy app\config.local.php.example app\config.local.php
+```powershell
+powershell -ExecutionPolicy Bypass -File setup_local.ps1
+# Si tu instancia/base es distinta:
+powershell -ExecutionPolicy Bypass -File setup_local.ps1 -Dsn 'sqlsrv:Server=.\SQLEXPRESS01;Database=SALCI;TrustServerCertificate=1'
 ```
 
-Editar `app\config.local.php` con tus datos. Ese archivo **no** se sube a Git.
-Además de `DB_DSN`, conviene generar una clave JWT propia:
-
-```bat
-C:\xampp\php\php.exe -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
-```
-
-y pegar el resultado en `define('JWT_SECRET', '...');` dentro de ese archivo.
-Esa clave cubre el RNF03 junto con el hash SHA-256 con sal de las contraseñas.
+El script genera `app/config.local.php` con un `JWT_SECRET` propio y no pisa un
+archivo existente. Ese archivo **no** se sube a Git ni se comparte: contiene la
+clave de firma (y, si la agregaste, la API key de Resend). Si no existe, la web
+muestra *“Falta una clave JWT_SECRET válida en app/config.local.php”*. Para
+autenticación SQL distinta de Windows, abre el archivo creado y descomenta
+`DB_USER` / `DB_PASS`. Esa clave cubre el RNF03 junto con el hash SHA-256 con
+sal de las contraseñas.
 
 Con Apache iniciado se puede comprobar el RNF04 sin iniciar sesión:
 
