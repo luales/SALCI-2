@@ -3,73 +3,74 @@
    ---------------------------------------------------------------------
    - Superficies sólidas, bordes definidos de 1px y sombras sutiles.
    - Dos temas completos por variables CSS:
-       * Oscuro sobrio (:root y :root[data-tema="oscuro"])
+       * Oscuro grafito neutro (:root y :root[data-tema="oscuro"],
+         evolución neutra desde la base #0b1220)
        * Claro clásico (:root[data-tema="claro"])
    - Conmutador de tema persistente en assets/tema.js (◐ / ◑).
    - Tipografía limpia, números tabulares en tablas/KPIs y modo impresión.
    ===================================================================== */
 
-/* ---------- Variables de tema: oscuro sobrio (por defecto) ---------- */
+/* ---------- Variables de tema: oscuro grafito neutro (por defecto) ---------- */
 
 :root,
 :root[data-tema="oscuro"] {
     color-scheme: dark;
 
-    /* Superficies sólidas */
-    --bg-0:             #0b1220;
-    --superficie:       #111b2c;
-    --superficie-2:     #162236;
-    --superficie-hover: #1b2a42;
-    --fila-par:         rgba(255, 255, 255, .02);
-    --campo-bg:         #0c1524;
-    --barra-bg:         #0e1726;
+    /* Superficies sólidas (gris carbón / grafito neutro) */
+    --bg-0:             #16181c;
+    --superficie:       #1e2126;
+    --superficie-2:     #252930;
+    --superficie-hover: #2b3038;
+    --fila-par:         rgba(255, 255, 255, .018);
+    --campo-bg:         #181b20;
+    --barra-bg:         #1a1d22;
 
-    /* Bordes estructurales (1px solid) */
-    --borde:            #25344d;
-    --borde-suave:      #1c2940;
-    --borde-fuerte:     #364b6e;
+    /* Bordes estructurales (1px solid gris sobrio) */
+    --borde:            #31363f;
+    --borde-suave:      #272b33;
+    --borde-fuerte:     #454c57;
 
-    /* Tipografía */
-    --texto:            #e6edf7;
-    --suave:            #9fb0c8;
-    --tenue:            #788aa6;
+    /* Tipografía neutra */
+    --texto:            #e4e7ec;
+    --suave:            #a1a8b3;
+    --tenue:            #79818d;
 
-    /* Acento institucional (azul corporativo sobrio) */
-    --acento-btn:       #2563eb;
-    --acento-btn-hover: #1d4ed8;
+    /* Acento institucional (azul acero sobrio / apagado) */
+    --acento-btn:       #4174a8;
+    --acento-btn-hover: #36628f;
     --acento-btn-tinta: #ffffff;
-    --acento-texto:     #60a5fa;
-    --acento-suave:     rgba(59, 130, 246, .14);
-    --acento-borde:     rgba(96, 165, 250, .38);
-    --foco-anillo:      rgba(59, 130, 246, .28);
+    --acento-texto:     #5b9bd5;
+    --acento-suave:     rgba(91, 155, 213, .13);
+    --acento-borde:     rgba(91, 155, 213, .34);
+    --foco-anillo:      rgba(91, 155, 213, .26);
 
-    /* Estados semánticos */
-    --peligro:          #fca5a5;
-    --peligro-fondo:    #2b141a;
-    --peligro-borde:    #7f2933;
-    --peligro-hover:    #3b1a22;
+    /* Estados semánticos (rojo coral suave en críticos) */
+    --peligro:          #e07a7a;
+    --peligro-fondo:    #2b1d1f;
+    --peligro-borde:    #6e3a3e;
+    --peligro-hover:    #362326;
 
-    --exito:            #86efac;
-    --exito-fondo:      #0f291e;
-    --exito-borde:      #1f5c40;
+    --exito:            #7ec496;
+    --exito-fondo:      #1a2820;
+    --exito-borde:      #31523f;
 
-    --info:             #93c5fd;
-    --info-fondo:       #102138;
-    --info-borde:       #224570;
+    --info:             #5b9bd5;
+    --info-fondo:       #1c2530;
+    --info-borde:       #344b63;
 
     /* Código / monoespacio */
-    --codigo-bg:        #162338;
-    --codigo-texto:     #cbdcf5;
+    --codigo-bg:        #242830;
+    --codigo-texto:     #c5d1df;
 
     /* Geometría y elevación */
     --radio:            6px;
     --radio-sm:         4px;
-    --sombra:           0 1px 2px rgba(2, 6, 23, .36);
-    --sombra-panel:     0 1px 3px rgba(2, 6, 23, .42);
+    --sombra:           0 1px 2px rgba(0, 0, 0, .36);
+    --sombra-panel:     0 1px 3px rgba(0, 0, 0, .42);
 
     /* Scrollbar */
-    --scroll-thumb:     #2c3e5c;
-    --scroll-hover:     #3e567d;
+    --scroll-thumb:     #393f49;
+    --scroll-hover:     #4f5764;
 }
 
 /* ---------- Variables de tema: claro clásico ERP ---------- */
