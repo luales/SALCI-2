@@ -4,18 +4,19 @@ Duración sugerida: 8–10 minutos de demostración + 5 minutos de preguntas.
 Todo se ejecuta sobre XAMPP y cualquier SQL Server Express local. Por defecto
 se usa `.\SQLEXPRESS` y la base `SALCI`; si tu equipo tiene otra instancia o
 base, indícalo en `app/config.local.php` o con los parámetros de
-`verificar_rnf.ps1`. Si se pide reiniciar el demo, sigue el comando de la
-sección 0 de `docs/como-ejecutar.md`, que ajusta el `USE SALCI;` del seed a tu
-nombre de base.
+`verificar_rnf.ps1`. Si necesitas volver a cero, ejecuta
+`db/14_estado_inicial_limpio.sql` (ver sección 0 de `docs/como-ejecutar.md`).
+La semilla `db/02_seed.sql` es solo para cargar datos de demostración.
 
 ---
 
 ## 1. Introducción (30 s)
 
-> “SALCI es un sistema de inventario y logística para tres sucursales. El
+> “SALCI es un sistema de inventario y logística para múltiples sucursales. El
 > modelo quedó en 12 tablas, normalizado hasta 3FN, con SQL Server 2025 Express
 > como SGBD y PHP 8 con PDO como capa de aplicación. La base no se sube a
-> GitHub: cada integrante la recrea con `01_schema.sql` y `02_seed.sql`.
+> GitHub: cada integrante la recrea con `01_schema.sql`, `12_eliminar_producto.sql`
+> y `14_estado_inicial_limpio.sql`.
 > El prototipo cubre login JWT, panel por rol, POS, CRUD de las tres tablas
 > exigidas, reportes y exportación CSV.”
 
@@ -43,16 +44,16 @@ Mostrar `docs/MER-corregido.md` o `db/diagrama.dbml` y decir:
 
 | # | Acción en el navegador | Qué se debe señalar |
 |---|---|---|
-| 1 | `http://localhost/salci/login.php` → `admin` / `Salci2026!` | Login real contra SQL Server; credencial incorrecta muestra error; sin sesión redirige al login. |
-| 2 | Panel principal | Muestra `DB_NAME()`, driver `sqlsrv`, versión, stock crítico y despachos pendientes. Al lado, “Token RF05 (JWT HS256)” con su vigencia de 24 h. Captura `panel-admin.png`. |
-| 3 | **Punto de venta** → agregar un producto → **Cobrar** | Se crea `ventas` + `venta_detalle` en una sola transacción, descuenta `inventario`, inserta movimiento y muestra el ticket. |
-| 4 | **Productos** → crear, editar, ver y eliminar | CRUD completo de la tabla 1. Alta con `inventario` en 0 por sede, edición y **borrado físico** con confirmación (se limpia su historial). Captura `productos.png`. |
-| 5 | **Ingresos** → nuevo lote con proveedor → anularlo | CRUD de la tabla 2 (1:N): alta registra `INGRESO`; anular revierte con `AJUSTE` sin borrar el lote por sus FK. Captura `ingresos.png`. |
-| 6 | **Despachos** → crear → `EN_RUTA` → `COMPLETADO` | RF09 con estados y `fecha_entrega`. Captura `despachos.png`. |
-| 7 | **Transferencias** → origen Chillán, destino Concepción | RF12: un mismo `grupo_id` con `TRANSFERENCIA_SALIDA` + `TRANSFERENCIA_INGRESO`; stock original no cambia, se mueve entre sedes. Captura `transferencias.png`. |
-| 8 | **Usuarios** y **Sucursales** | RF06/RF07: alta, edición, baja lógica; bloqueo de última cuenta ADMIN y de sucursales con usuarios/stock/movimientos. Capturas `usuarios.png`, `sucursales.png`. |
-| 9 | **Ventas** → **Ver** ticket → **Anular** | CRUD de la tabla N:N: el alta viene del POS, la lectura del ticket y la baja devuelve stock con `AJUSTE`. Captura `ventas.png`. |
-| 10 | **Reportes** → filtrar por sucursal → descargar CSV | RF13/RF14: dashboard, stock en vivo, tablas 1/2/N:N y CSV con BOM UTF-8. Captura `reportes.png`. |
+| 1 | `http://localhost/salci/login.php` → `gerson.admin.chillan` / `445583749` | Login real contra SQL Server con el único usuario inicial; credencial incorrecta muestra error y sin sesión redirige al login. |
+| 2 | Panel principal | Muestra `DB_NAME()`, driver `sqlsrv`, versión, stock crítico y despachos pendientes (todo en 0 al empezar). Al lado, “Token RF05 (JWT HS256)” con su vigencia de 24 h. Captura `panel-admin.png`. |
+| 3 | **Productos** → crear y editar el primero | CRUD de la tabla 1 desde cero. El alta crea `inventario` en 0 por sede; aquí se ve el catálogo vacío antes de crear. Captura `productos.png`. |
+| 4 | **Proveedores** → crear proveedor; **Ingresos** → nuevo lote | CRUD 1:N: el lote queda asociado al proveedor y al producto creado en el paso 3; registra `INGRESO` y suma stock. Captura `ingresos.png`. |
+| 5 | **Punto de venta** → agregar el producto → **Cobrar** | Se crea `ventas` + `venta_detalle` en una sola transacción, descuenta `inventario`, inserta movimiento y muestra el ticket. Captura `pos.png`. |
+| 6 | **Ventas** → **Ver** ticket → **Anular** | CRUD de la tabla N:N: lectura del comprobante y baja que devuelve stock con `AJUSTE`. Captura `ventas.png`. |
+| 7 | **Productos** → eliminar un producto de prueba | Borrado físico con confirmación; se limpia inventario, lotes, movimientos, ventas, despachos y alertas asociadas. Se vuelve a crear si se necesita para el resto del recorrido. |
+| 8 | **Despachos** → crear → `EN_RUTA` → `COMPLETADO`, y **Transferencias** entre sedes | RF09/RF12 con estados, `fecha_entrega` y un mismo `grupo_id` para salida/ingreso. Capturas `despachos.png`, `transferencias.png`. |
+| 9 | **Usuarios** y **Sucursales** | RF06/RF07: alta de OPERADOR con sucursal, edición y baja lógica; bloqueo de última cuenta ADMIN y de sucursales con usuarios/stock/movimientos. Capturas `usuarios.png`, `sucursales.png`. |
+| 10 | **Reportes** → filtrar por sucursal → descargar CSV | RF13/RF14: dashboard, stock en vivo, tablas 1/2/N:N y CSV con BOM UTF-8 con los datos recién creados. Captura `reportes.png`. |
 
 ---
 
@@ -176,9 +177,12 @@ DBML en `db/diagrama.dbml` (dbdiagram.io).
 
 > El trabajo se dividió en modelo/SQL, aplicación, pruebas y documentación;
 > cada integrante puede recrear el entorno desde el README. No se versionan
-> bases, respaldos, claves de API ni datos personales reales: la demo usa
-> datos ficticios. Las pruebas se ejecutan sobre una copia local y la semilla
-> se recarga antes de la presentación para dejar solo los datos de la pauta.”
+> bases, respaldos, claves de API ni datos personales reales. Las pruebas se
+> ejecutan sobre una copia local y antes de la presentación se recarga
+> `14_estado_inicial_limpio.sql` para dejar solo la sucursal Chillán y el
+> usuario administrador.”
 
-Cerrar mostrando el estado limpio: 3 sucursales, 5 usuarios, 8 productos,
-13 lotes, 7 ventas y 3 despachos de demostración.
+Cerrar mostrando el estado inicial: 1 sucursal (Chillán), 1 usuario ADMIN y
+0 productos, proveedores, compradores, lotes, ventas, movimientos, alertas y
+despachos. Los datos que aparezcan en pantalla los crea el administrador en
+la propia demostración.

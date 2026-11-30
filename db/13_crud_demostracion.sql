@@ -21,7 +21,8 @@ GO
 
    Cada bloque hace INSERT, SELECT, UPDATE y DELETE. Todo ocurre dentro
    de una transaccion y termina con ROLLBACK, por lo que la base queda
-   exactamente como estaba. Es seguro ejecutarlo sobre la semilla.
+   exactamente como estaba. Funciona sobre la base limpia (db/14) porque
+   crea sus propios productos de prueba y no depende de la semilla.
 
    Requiere haber aplicado db/12_eliminar_producto.sql.
    Ejecutar:
@@ -39,17 +40,17 @@ DECLARE @stamp  VARCHAR(14) = CONVERT(VARCHAR(8), SYSDATETIME(), 112)
                             + REPLACE(CONVERT(VARCHAR(8), SYSDATETIME(), 108), ':', '');
 DECLARE @sku    NVARCHAR(30) = N'CRUD-DEMO-' + @stamp;
 DECLARE @rut    NVARCHAR(12) = N'99.' + RIGHT(@stamp, 6) + N'-K';
-DECLARE @prod_id INT, @prov_id INT, @lote_id INT, @venta_id INT, @linea1 INT, @linea2 INT;
+DECLARE @prod_id INT, @prod2 INT, @prod3 INT;
+DECLARE @prov_id INT, @lote_id INT, @venta_id INT, @linea1 INT, @linea2 INT;
 
-DECLARE @usuario_id INT = (SELECT id FROM usuarios WHERE username = 'admin');
-DECLARE @har INT = (SELECT id FROM productos WHERE sku = 'HAR-001');
-DECLARE @ace INT = (SELECT id FROM productos WHERE sku = 'ACE-001');
-DECLARE @precio_har DECIMAL(12,2) = (SELECT precio FROM productos WHERE id = @har);
-DECLARE @precio_ace DECIMAL(12,2) = (SELECT precio FROM productos WHERE id = @ace);
+DECLARE @sucursal_id INT = (SELECT TOP 1 id FROM sucursales WHERE activa = 1 ORDER BY id);
+DECLARE @usuario_id INT = (SELECT TOP 1 id FROM usuarios WHERE rol = 'ADMIN' AND activo = 1 ORDER BY id);
+DECLARE @precio2 DECIMAL(12,2) = 1500;
+DECLARE @precio3 DECIMAL(12,2) = 2500;
 
 BEGIN TRY
-    IF @usuario_id IS NULL OR @har IS NULL OR @ace IS NULL
-        THROW 50010, 'Faltan datos de la semilla: ejecuta db/02_seed.sql antes.', 1;
+    IF @usuario_id IS NULL OR @sucursal_id IS NULL
+        THROW 50010, 'Falta el usuario admin o una sucursal activa: ejecuta db/14_estado_inicial_limpio.sql antes.', 1;
 
     BEGIN TRANSACTION;
 
@@ -87,6 +88,20 @@ BEGIN TRY
 
     PRINT '  DELETE producto OK (borrado fisico)';
 
+    /* Productos propios para 1:N y N:N: no dependemos de la semilla. */
+    INSERT INTO dbo.productos (sku, nombre, precio, stock_minimo, created_by)
+    VALUES (N'CRUD-DEMO-N-' + @stamp, N'Producto demo 1:N', @precio2, 1, 'demo-crud');
+    SET @prod2 = SCOPE_IDENTITY();
+
+    INSERT INTO dbo.productos (sku, nombre, precio, stock_minimo, created_by)
+    VALUES (N'CRUD-DEMO-NN-' + @stamp, N'Producto demo N:N', @precio3, 1, 'demo-crud');
+    SET @prod3 = SCOPE_IDENTITY();
+
+    INSERT INTO dbo.inventario (producto_id, sucursal_id, stock, created_by, updated_by)
+    SELECT @prod2, id, 0, 'demo-crud', 'demo-crud' FROM dbo.sucursales WHERE activa = 1
+    UNION ALL
+    SELECT @prod3, id, 0, 'demo-crud', 'demo-crud' FROM dbo.sucursales WHERE activa = 1;
+
     PRINT '=== CRUD 1:N: proveedores -> lotes (tabla 2) ===';
 
     INSERT INTO dbo.proveedores (rut, nombre, telefono, email, created_by)
@@ -94,7 +109,7 @@ BEGIN TRY
     SET @prov_id = SCOPE_IDENTITY();
 
     INSERT INTO dbo.lotes (producto_id, proveedor_id, numero_lote, cantidad, sucursal_id, created_by)
-    VALUES (@har, @prov_id, N'CRUD-LOTE-' + @stamp, 3, 1, 'demo-crud');
+    VALUES (@prod2, @prov_id, N'CRUD-LOTE-' + @stamp, 3, @sucursal_id, 'demo-crud');
     SET @lote_id = SCOPE_IDENTITY();
 
     PRINT '  CREATE lote id=' + CAST(@lote_id AS VARCHAR(12)) + ' con proveedor id=' + CAST(@prov_id AS VARCHAR(12));
@@ -122,15 +137,15 @@ BEGIN TRY
     PRINT '=== CRUD N:N: ventas <-> productos (venta_detalle) ===';
 
     INSERT INTO dbo.ventas (sucursal_id, comprador_id, usuario_id, subtotal, iva, total, created_by)
-    VALUES (1, NULL, @usuario_id, 0, 0, 0, 'demo-crud');
+    VALUES (@sucursal_id, NULL, @usuario_id, 0, 0, 0, 'demo-crud');
     SET @venta_id = SCOPE_IDENTITY();
 
     INSERT INTO dbo.venta_detalle (venta_id, producto_id, cantidad, precio_unitario, created_by)
-    VALUES (@venta_id, @har, 1, @precio_har, 'demo-crud');
+    VALUES (@venta_id, @prod2, 1, @precio2, 'demo-crud');
     SET @linea1 = SCOPE_IDENTITY();
 
     INSERT INTO dbo.venta_detalle (venta_id, producto_id, cantidad, precio_unitario, created_by)
-    VALUES (@venta_id, @ace, 2, @precio_ace, 'demo-crud');
+    VALUES (@venta_id, @prod3, 2, @precio3, 'demo-crud');
     SET @linea2 = SCOPE_IDENTITY();
 
     UPDATE v

@@ -3,7 +3,8 @@
 Sistema de Alertas Logísticas y Control de Inventario.
 Proyecto de Bases de Datos — Evaluación 4 (hito).
 
-**Estado:** base de datos implementada, poblada, consultada y respaldada.
+**Estado:** base de datos implementada con **estado inicial limpio** (1 sucursal
+y 1 usuario ADMIN; sin productos, clientes, proveedores ni historial).
 Prototipo PHP completo: login JWT, panel por rol, POS (RF15), reportes y CSV,
 CRUD de productos, proveedores/lotes, despachos, transferencias, usuarios,
 sucursales y ventas N:N; notificaciones RF02 y auditoría RF13.
@@ -36,7 +37,7 @@ por Git) y `verificar_rnf.ps1` detecta esos valores automáticamente (ver §3.0)
 SALCI-2/
 ├─ db/
 │  ├─ 01_schema.sql     12 tablas, 22 FK, 31 índices, 1 vista
-│  ├─ 02_seed.sql       datos de demostración (borra y recarga)
+│  ├─ 02_seed.sql       datos de demostración opcionales (borra y recarga)
 │  ├─ 03_queries.sql    las 4 consultas de la pauta + apoyo
 │  ├─ 04_backup.sql     respaldo .bak + verificación
 │  ├─ 05_migracion_pos.sql  agrega productos.precio a bases v3 ya creadas
@@ -48,6 +49,7 @@ SALCI-2/
 │  ├─ 11_migracion_auditoria_auto.sql    RF13: alertas + triggers AFTER UPDATE
 │  ├─ 12_eliminar_producto.sql     sp_producto_eliminar (borrado físico, CRUD 1)
 │  ├─ 13_crud_demostracion.sql     prueba CRUD 1, 1:N y N:N con ROLLBACK
+│  ├─ 14_estado_inicial_limpio.sql  1 sucursal + admin, resto en cero
 │  └─ diagrama.dbml     modelo para dbdiagram.io (Figura 3)
 ├─ docs/
 │  ├─ MER-corregido.md  corrección RF15/RF08 + normalización
@@ -142,17 +144,21 @@ El script lee `DB_DSN`, comprueba que responda y, si no, prueba
 `localhost\SQLEXPRESS`; usa la primera base `SALCI`/`prueba` disponible (o la
 primera base de usuario que encuentre).
 
-Para dejar el demo limpio, reemplaza `USE SALCI;` por el nombre de tu base en
-una copia temporal del seed:
+Para dejar el sistema **en cero** (solo la sucursal Chillán y el usuario
+`gerson.admin.chillan`), usa `db/14_estado_inicial_limpio.sql`. Si tu base tiene
+otro nombre, reemplaza `USE SALCI;` en una copia temporal:
 
 ```powershell
 $server = '.\SQLEXPRESS'
 $db     = 'SALCI'
-$sql = (Get-Content db\02_seed.sql -Raw).Replace('USE SALCI;', "USE $db;")
-$tmp = Join-Path $env:TEMP 'seed_salci.sql'
+$sql = (Get-Content db\14_estado_inicial_limpio.sql -Raw).Replace('USE SALCI;', "USE $db;")
+$tmp = Join-Path $env:TEMP 'estado_limpio.sql'
 $sql | Set-Content $tmp -Encoding utf8
 sqlcmd -S $server -E -C -b -f 65001 -i $tmp
 ```
+
+`db/02_seed.sql` sigue disponible solo para cargar los datos de demostración
+(capturas y pruebas de la pauta). No lo ejecutes si quieres empezar de cero.
 
 Si vienes de una versión anterior, aplica antes las migraciones `05` a `12`
 con el mismo reemplazo `USE SALCI;` → `USE <tu-base>;`.
@@ -164,16 +170,22 @@ cd "C:\ruta\donde\clonaste\SALCI-2"
 
 sqlcmd -S .\SQLEXPRESS -E -C -i db\01_schema.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\12_eliminar_producto.sql
-sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\02_seed.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\14_estado_inicial_limpio.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\03_queries.sql
 sqlcmd -S .\SQLEXPRESS -E -C -i db\04_backup.sql
 ```
+
+La instalación anterior deja **todo en cero**. Si quieres cargar los datos de
+demostración para capturas o pruebas de la rúbrica, ejecuta después
+`db\02_seed.sql` (vuelve a dejar la base como el demo).
 
 Para reconstruir desde cero:
 
 ```bat
 sqlcmd -S .\SQLEXPRESS -E -C -Q "ALTER DATABASE SALCI SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE SALCI;"
 sqlcmd -S .\SQLEXPRESS -E -C -i db\01_schema.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\12_eliminar_producto.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\14_estado_inicial_limpio.sql
 ```
 
 Si la base ya existía antes del POS (esquema v3), ejecutar una sola vez:
@@ -193,11 +205,13 @@ script ya lo activa). La 09 ajusta `ck_transacciones_origen` para que una
 reversa `AJUSTE` pueda conservar el `lote_id` (RF04) o el
 `venta_detalle_id` (RF15) sin perder la auditoría.
 
-`02_seed.sql` **borra** los datos existentes y vuelve a cargar la demo.
-Es útil antes de una presentación; no ejecutar sobre datos reales.
+`14_estado_inicial_limpio.sql` **borra** todos los datos y deja solo Chillán y
+el admin. `02_seed.sql` hace lo mismo pero carga los datos de demostración; es
+útil antes de una presentación, no para operar desde cero.
 
 > La base de datos no se versiona en Git: solo viajan los scripts. Cada
-> integrante ejecuta `01_schema.sql` y `02_seed.sql` en su propio SQL Server.
+> integrante ejecuta `01_schema.sql`, `12_eliminar_producto.sql` y
+> `14_estado_inicial_limpio.sql` en su propio SQL Server.
 > Guía completa para otro equipo: [`docs/como-ejecutar.md`](docs/como-ejecutar.md).
 
 ### 3.2 Abrir el prototipo
@@ -214,8 +228,8 @@ Con Apache iniciado, abrir:
 http://localhost/salci/login.php
 ```
 
-- `admin` / `Salci2026!` → **Hola admin**
-- `cajero.chillan` / `Salci2026!` → **Hola trabajador**
+- `gerson.admin.chillan` / `445583749` → **Hola admin**
+- Los usuarios OPERADOR se crean desde **Usuarios** con su sucursal asignada.
 
 RNF implementados (detalle y comprobación en [`docs/rnf.md`](docs/rnf.md)):
 
@@ -264,17 +278,17 @@ Las capturas para el informe están en `docs/capturas/`:
 - [`despachos.png`](docs/capturas/despachos.png) · [`transferencias.png`](docs/capturas/transferencias.png) · [`ventas.png`](docs/capturas/ventas.png)
 - [`usuarios.png`](docs/capturas/usuarios.png) · [`sucursales.png`](docs/capturas/sucursales.png) · [`reportes.png`](docs/capturas/reportes.png)
 
-## 4. Usuarios de demostración
+## 4. Usuario inicial
 
-| Usuario | Rol | Sucursal |
-|---|---|---|
-| `admin` | ADMIN | global |
-| `supervisor` | ADMIN | Chillán |
-| `cajero.chillan` | OPERADOR | Chillán |
-| `cajero.conce` | OPERADOR | Concepción |
-| `cajero.santiago` | OPERADOR | Santiago |
+| Usuario | Clave | Rol | Sucursal |
+|---|---|---|---|
+| `gerson.admin.chillan` | `445583749` | ADMIN | Chillán |
 
-**Clave de todos:** `Salci2026!`
+La base limpia no trae otros usuarios. Desde **Usuarios** puedes crear los
+OPERADOR que necesites, asignándoles una sucursal.
+
+> Los usuarios `admin`, `supervisor` y `cajero.*` con clave `Salci2026!` solo
+> existen si ejecutas la semilla opcional `db/02_seed.sql`.
 
 ### Esquema de hash (debe coincidir en PHP)
 
@@ -431,7 +445,7 @@ se revierte.
 `INSERT`, `SELECT`, `UPDATE` y `DELETE` sobre las tres relaciones que pide la
 pauta: **productos** (tabla 1), **proveedores → lotes** (1:N) y
 **ventas ↔ productos** (N:N). Todo ocurre en una transacción y termina con
-`ROLLBACK`, así que se puede ejecutar sobre la semilla sin dejar datos de
+`ROLLBACK`, así que se puede ejecutar sobre la base limpia sin dejar datos de
 prueba:
 
 ```bat
@@ -445,7 +459,7 @@ sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -i db\13_crud_demostracion.sql
 | Scripts del modelo físico y relaciones | `db/01_schema.sql` + `db/12_eliminar_producto.sql` |
 | Consultas SQL (login, tabla 1, 1:N, N:N) | `db/03_queries.sql` |
 | Prototipo con interfaz gráfica y CRUD | `app/` (login JWT, panel por rol, CRUD de productos con borrado físico, lotes/proveedores, despachos, transferencias, usuarios, sucursales y ventas N:N; POS, reportes y CSV) |
-| Prueba en entorno local y respaldo | `db/02_seed.sql` + `db/04_backup.sql` |
+| Prueba en entorno local y respaldo | `db/14_estado_inicial_limpio.sql` + `db/04_backup.sql` (demo opcional: `db/02_seed.sql`) |
 | Normalización hasta 3FN | `docs/auditoria-3FN.md` |
 
 ## 8. Respaldo

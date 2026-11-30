@@ -4,6 +4,7 @@
 # Uso:
 #   powershell -ExecutionPolicy Bypass -File verificar_rnf.ps1
 #   powershell -ExecutionPolicy Bypass -File verificar_rnf.ps1 -ServerInstance '.\SQLEXPRESS' -Database SALCI
+#   powershell -ExecutionPolicy Bypass -File verificar_rnf.ps1 -Usuario 'otro.admin' -Clave 'otra-clave'
 #
 # Si no se indican -ServerInstance/-Database, se leen de app/config.local.php
 # (o de app/config.php). Si no hay DSN, se prueban las instancias habituales
@@ -17,6 +18,8 @@ param(
     [string] $ServerInstance = '',
     [string] $Database = '',
     [string] $BaseUrl = 'http://localhost/salci',
+    [string] $Usuario = 'gerson.admin.chillan',
+    [string] $Clave = '445583749',
     [int] $LoginTimeoutSec = 5
 )
 
@@ -202,12 +205,12 @@ try {
     $g = Invoke-WebRequest "$BaseUrl/login.php" -SessionVariable s -UseBasicParsing -TimeoutSec 30
     $csrf = [regex]::Match($g.Content, 'name="csrf" value="([^"]+)"').Groups[1].Value
     $null = Invoke-WebRequest "$BaseUrl/login.php" -Method Post `
-        -Body @{ csrf = $csrf; username = 'admin'; password = 'Salci2026!' } `
+        -Body @{ csrf = $csrf; username = $Usuario; password = $Clave } `
         -WebSession $s -UseBasicParsing -TimeoutSec 30
     $panel = Obtener "$BaseUrl/index.php" $s
     $token = ($panel.Content -match 'firmada') -and ($panel.Content -match 'expira')
     Informar ($panel.Content -match 'Hola admin' -and $token) 'RNF03' `
-        'admin autenticado con SHA-256+sal; panel valida el JWT HS256 de 24 h'
+        "$Usuario autenticado con SHA-256+sal; panel valida el JWT HS256 de 24 h"
 } catch {
     Informar $false 'RNF03' "Login/JWT falló: $($_.Exception.Message)"
 }

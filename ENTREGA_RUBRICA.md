@@ -6,8 +6,9 @@ el lugar exacto donde está cada evidencia en el repositorio y los comandos para
 comprobarla.
 
 > **Estado actual:** prototipo presentable, interfaz sin credenciales demo ni
-> etiquetas `RF/RNF/PAUTA`, base recargada con la semilla oficial y validaciones
-> en verde (funcional `67/67`, RNF `7/7`).
+> etiquetas `RF/RNF/PAUTA`, base en **estado inicial limpio** (Chillán + admin,
+> resto en cero) y validaciones en verde (CRUD `7/7`, RNF `7/7`). La semilla
+> demo queda disponible solo para capturas o pruebas de la pauta.
 
 **Resultados de aprendizaje evaluados:**
 
@@ -30,7 +31,8 @@ responsabilidad y ética profesional.
 | Necesito... | Abrir |
 |---|---|
 | Ver el sistema | `http://localhost/salci/login.php` |
-| Recrear la base | [`db/01_schema.sql`](db/01_schema.sql) → [`db/02_seed.sql`](db/02_seed.sql) |
+| Recrear la base en cero | [`db/01_schema.sql`](db/01_schema.sql) → [`db/12_eliminar_producto.sql`](db/12_eliminar_producto.sql) → [`db/14_estado_inicial_limpio.sql`](db/14_estado_inicial_limpio.sql) |
+| Cargar datos de demostración (opcional) | [`db/02_seed.sql`](db/02_seed.sql) |
 | Ver las 4 consultas de la pauta | [`db/03_queries.sql`](db/03_queries.sql) |
 | Generar/verificar respaldo | [`db/04_backup.sql`](db/04_backup.sql) |
 | Borrado físico del producto (CRUD 1) | [`db/12_eliminar_producto.sql`](db/12_eliminar_producto.sql) |
@@ -48,8 +50,8 @@ responsabilidad y ética profesional.
 **Comandos de comprobación desde la raíz del repo:**
 
 ```powershell
-# 1) Base limpia con los datos de la pauta
-sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -i db\02_seed.sql
+# 1) Estado inicial limpio: 1 sucursal, 1 admin, historial en cero
+sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -i db\14_estado_inicial_limpio.sql
 
 # 2) RNF01-RNF06 + RF13 (imprime "Resultado: 7 correctos, 0 a revisar")
 powershell -ExecutionPolicy Bypass -File verificar_rnf.ps1
@@ -87,7 +89,7 @@ ajustar `DB_DSN`. El verificador también acepta
 | 2 | **Consultas SQL correctas y alineadas a necesidades: (1) valida login, (2) informe tabla 1, (3) informe tabla 2 1:N, (4) informe de transacciones N:N.** | Correctas, completas, optimizadas y alineadas. | [`db/03_queries.sql`](db/03_queries.sql) con las 4 consultas; [`app/reportes.php`](app/reportes.php) y [`app/reportes_lib.php`](app/reportes_lib.php) las reutilizan. | `sqlcmd ... -i db\03_queries.sql` → salida sin errores; login devuelve `credencial_valida = 1`. | **OK** |
 | 3 | **Prototipo con interfaz gráfica clara y funcional. Incluye acceso y navegación dentro del sistema.** | Completa, clara, amigable y coherente. | [`app/login.php`](app/login.php), [`app/partials.php`](app/partials.php) (barra de navegación), [`app/index.php`](app/index.php), [`app/assets/style.css`](app/assets/style.css), [`docs/capturas/`](docs/capturas/). | `login.php` 200; login admin → panel; tema oscuro persistente. Sin textos demo en la UI. | **OK** |
 | 4 | **Operaciones CRUD básicas sin errores: (1) tabla 1, (2) tabla 2 1:N, (3) tabla de transacciones N:N.** | CRUD completas, funcionales y sin errores. | Tabla 1: [`app/productos.php`](app/productos.php). 1:N: [`app/ingresos.php`](app/ingresos.php), [`app/proveedores.php`](app/proveedores.php), [`app/sucursales.php`](app/sucursales.php). N:N: [`app/ventas.php`](app/ventas.php), [`app/pos.php`](app/pos.php), [`app/venta_anular.php`](app/venta_anular.php). | Recorrido de 10 pasos en [`docs/defensa.md`](docs/defensa.md) §3. Batería funcional local: **67/67**. | **OK** |
-| 5 | **Prueba el prototipo en entorno local y describe su implementación y respaldo.** | Prueba completa y describe claramente implementación y respaldo básico. | [`README.md`](README.md) §3, [`docs/como-ejecutar.md`](docs/como-ejecutar.md), [`db/02_seed.sql`](db/02_seed.sql), [`db/04_backup.sql`](db/04_backup.sql), [`verificar_rnf.ps1`](verificar_rnf.ps1). | Comandos del §0. Respaldo generado y validado con `RESTORE VERIFYONLY`. Base final: 3/8/13/7/3 (sucursales/productos/lotes/ventas/despachos). | **OK** |
+| 5 | **Prueba el prototipo en entorno local y describe su implementación y respaldo.** | Prueba completa y describe claramente implementación y respaldo básico. | [`README.md`](README.md) §3, [`docs/como-ejecutar.md`](docs/como-ejecutar.md), [`db/14_estado_inicial_limpio.sql`](db/14_estado_inicial_limpio.sql), [`db/04_backup.sql`](db/04_backup.sql), [`verificar_rnf.ps1`](verificar_rnf.ps1). | Comandos del §0. Respaldo generado y validado con `RESTORE VERIFYONLY`. Base final limpia: 1 sucursal, 1 usuario, 0 productos/lotes/ventas/despachos. | **OK** |
 
 ### 2.1 Las 4 consultas, una por una
 
@@ -155,7 +157,7 @@ SQL Server las claves foráneas son nativas y se comprueban en
 | 7. MER normalizado | PDF págs. 13–14 · [`docs/figuras/figura3-mer.mmd`](docs/figuras/figura3-mer.mmd), [`db/diagrama.dbml`](db/diagrama.dbml), [`docs/auditoria-3FN.md`](docs/auditoria-3FN.md) |
 | 8. Implementación de base de datos | Tomar de [`db/01_schema.sql`](db/01_schema.sql), [`db/03_queries.sql`](db/03_queries.sql), [`README.md`](README.md) §5–6 |
 | 9. Prototipo con interfaz gráfica | Tomar de [`app/`](app/) y [`docs/capturas/`](docs/capturas/) |
-| 10. Pruebas en entorno local y respaldo | Tomar de [`docs/como-ejecutar.md`](docs/como-ejecutar.md), [`db/02_seed.sql`](db/02_seed.sql), [`db/04_backup.sql`](db/04_backup.sql), este archivo §0 y §6 |
+| 10. Pruebas en entorno local y respaldo | Tomar de [`docs/como-ejecutar.md`](docs/como-ejecutar.md), [`db/14_estado_inicial_limpio.sql`](db/14_estado_inicial_limpio.sql), [`db/04_backup.sql`](db/04_backup.sql), este archivo §0 y §6 |
 | 11. Conclusiones | PDF pág. 14 |
 | 12. Referencias APA | PDF pág. 16 |
 
@@ -197,24 +199,24 @@ SQL Server las claves foráneas son nativas y se comprueban en
 
 | Verificación | Comando | Resultado |
 |---|---|---|
-| Funcionalidad RF01–RF15 | Batería local de HTTP + SQL sobre la semilla | `PASS=67 FAIL=0` |
-| CRUD 1 (productos) completo | Batería específica: alta, lectura, edición, borrado físico y restricción de rol | `PASS=7 FAIL=0` |
-| CRUD 1, 1:N y N:N en SQL | `sqlcmd ... -i db\13_crud_demostracion.sql` | `EXIT=0`; `ROLLBACK` deja la base intacta |
+| Funcionalidad RF01–RF15 | Batería local de HTTP + SQL sobre la semilla demo | `PASS=67 FAIL=0` |
+| CRUD 1 (productos) completo | Batería específica sobre estado limpio: alta, lectura, edición, borrado físico y restricción de rol | `PASS=7 FAIL=0` |
+| CRUD 1, 1:N y N:N en SQL | `sqlcmd ... -i db\13_crud_demostracion.sql` | `EXIT=0`; `ROLLBACK` deja la base intacta (funciona desde cero) |
 | Requerimientos no funcionales | `powershell -ExecutionPolicy Bypass -File verificar_rnf.ps1` | `7 correctos, 0 a revisar` |
 | Consultas de la pauta | `sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -I -i db\03_queries.sql` | `EXIT=0` |
 | Esquema desde cero | Ejecutar `db/01_schema.sql` en una BD temporal | 12 tablas, 22 FK, 12 triggers |
 | Sintaxis PHP | `php -l` sobre `app/` | 42 archivos sin errores |
 | Respaldo | `sqlcmd -S .\SQLEXPRESS -E -C -b -f 65001 -i db\04_backup.sql` | `BACKUP DATABASE` + `RESTORE VERIFYONLY` OK |
-| Estado de la BD demo | Consulta de conteos | 3 sucursales, 5 usuarios, 8 productos, 3 proveedores, 4 compradores, 13 lotes, 7 ventas, 17 detalles, 33 movimientos, 13 inventario, 2 alertas, 3 despachos |
+| Estado inicial limpio | Consulta de conteos | 1 sucursal, 1 usuario, 0 productos, 0 proveedores, 0 compradores, 0 lotes, 0 ventas, 0 movimientos, 0 alertas, 0 despachos |
 | Interfaces web | `login.php`, panel admin, `health.php` | HTTP 200; sin credenciales demo ni etiquetas de prueba en el HTML |
 
 ---
 
 ## 7. Checklist antes de entregar
 
-- [ ] Abrir `http://localhost/salci/login.php` y entrar con el usuario del docente.
+- [ ] Abrir `http://localhost/salci/login.php` y entrar con `gerson.admin.chillan` / `445583749`.
 - [ ] Confirmar que la UI no muestra usuarios demo, claves ni etiquetas `RF/RNF/PAUTA`.
-- [ ] Ejecutar `db\02_seed.sql` para dejar solo los datos de la pauta.
+- [ ] Ejecutar `db\14_estado_inicial_limpio.sql` para dejar todo en cero (solo Chillán y el admin).
 - [ ] Ejecutar `verificar_rnf.ps1` → `7 correctos, 0 a revisar`.
 - [ ] Ejecutar `db\03_queries.sql` → sin errores.
 - [ ] Mostrar `docs/defensa.md` y este archivo durante la defensa.

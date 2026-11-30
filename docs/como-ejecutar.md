@@ -4,7 +4,8 @@
 
 GitHub guarda **código y scripts**, no la base de datos. Cada integrante crea
 su propia copia local de `SALCI` ejecutando los scripts, y todos quedan con la
-misma estructura y los mismos datos de demostración.
+misma estructura y el mismo estado inicial: una sucursal, un admin y el resto
+en cero. La semilla con datos de demostración es opcional.
 
 ```
 GitHub (código .php + .sql)
@@ -34,19 +35,20 @@ define('JWT_SECRET', 'clave-generada-en-este-equipo');
 instancias habituales y una base `SALCI`/`prueba`. También puedes pasar
 `-ServerInstance` y `-Database` de forma explícita.
 
-Para recargar el demo con tu servidor/base:
+Para volver al estado inicial limpio con tu servidor/base:
 
 ```powershell
 $server = '.\SQLEXPRESS'
 $db     = 'SALCI'
-$sql = (Get-Content db\02_seed.sql -Raw).Replace('USE SALCI;', "USE $db;")
-$tmp = Join-Path $env:TEMP 'seed_salci.sql'
+$sql = (Get-Content db\14_estado_inicial_limpio.sql -Raw).Replace('USE SALCI;', "USE $db;")
+$tmp = Join-Path $env:TEMP 'estado_limpio.sql'
 $sql | Set-Content $tmp -Encoding utf8
 sqlcmd -S $server -E -C -b -f 65001 -i $tmp
 ```
 
-El seed reinicia los `IDENTITY`, así que los IDs del demo son siempre los
-mismos. Para una instalación nueva en otro PC, sigue las secciones 1–5.
+Ese script deja **1 sucursal (Chillán), 1 admin y todo el historial en cero**.
+Si quieres los datos de demostración para capturas, ejecuta después
+`db\02_seed.sql`. Para una instalación nueva en otro PC, sigue las secciones 1–5.
 
 ---
 
@@ -103,23 +105,26 @@ Desde la carpeta del proyecto:
 ```bat
 sqlcmd -S .\SQLEXPRESS -E -C -i db\01_schema.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\12_eliminar_producto.sql
-sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\02_seed.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\14_estado_inicial_limpio.sql
 ```
 
 - `01_schema.sql` crea la base `SALCI` si no existe y todas las tablas.
 - `12_eliminar_producto.sql` crea `sp_producto_eliminar`, usado por el botón
   **Eliminar** del CRUD de productos (borrado físico en una transacción).
-- `02_seed.sql` carga los datos de demostración.
+- `14_estado_inicial_limpio.sql` deja 1 sucursal (Chillán), el admin
+  `gerson.admin.chillan` y todo el resto en cero.
+- `02_seed.sql` es opcional: carga datos de demostración para capturas.
 - `01_schema.sql` ya incluye `productos.precio`, `productos.activo`,
   `lotes.anulado`, las columnas de auditoría de RF13 y el `ck_transacciones_origen`
   actualizado. Si tu base venía de una versión anterior, aplica una sola vez
   las migraciones `05_migracion_pos.sql`, `06_migracion_productos_activo.sql`
   y `07_migracion_lotes_anulado.sql`; para RF13 ejecuta tambien
   `08_migracion_auditoria.sql` con `-I` y luego
-  `09_migracion_ajuste_origen.sql`, antes de cargar el seed.
+  `09_migracion_ajuste_origen.sql`, antes de dejar el estado limpio.
 
-> **Aviso:** `02_seed.sql` borra los datos actuales y los reemplaza por los de
-> demo. No ejecutarlo si alguien ya cargó información que quiere conservar.
+> **Aviso:** `14_estado_inicial_limpio.sql` y `02_seed.sql` borran todos los
+> datos actuales. Usa `14` para empezar de cero y `02` solo si quieres cargar
+> la demostración. No los ejecutes sobre información que quieras conservar.
 
 Comprobar que quedó bien:
 
@@ -172,11 +177,11 @@ Abrir `http://127.0.0.1:8080/login.php`.
 
 | Usuario | Rol | Clave |
 |---|---|---|
-| `admin` | ADMIN (global) | `Salci2026!` |
-| `supervisor` | ADMIN (Chillán) | `Salci2026!` |
-| `cajero.chillan` | OPERADOR (Chillán) | `Salci2026!` |
-| `cajero.conce` | OPERADOR (Concepción) | `Salci2026!` |
-| `cajero.santiago` | OPERADOR (Santiago) | `Salci2026!` |
+| `gerson.admin.chillan` | ADMIN (Chillán) | `445583749` |
+
+La base limpia no trae otros usuarios. Crea los OPERADOR desde **Usuarios** y
+asígnales una sucursal. Los usuarios `admin`, `supervisor` y `cajero.*` con
+clave `Salci2026!` solo aparecen si ejecutas la semilla opcional `02_seed.sql`.
 
 Si tu SQL Server no usa autenticación de Windows, o la instancia tiene otro
 nombre:
@@ -216,9 +221,11 @@ Reglas para que la base no se desincronice:
    el script y haz commit. No modifiques la base "a mano" y dejes el script
    atrás: el resto no recibe el cambio. Después de un `git pull`, si aparecen
    scripts `05_*` a `09_*`, ejecútalos una vez en tu base local.
-2. **Los datos no se versionan.** Cada uno carga `02_seed.sql` cuando necesita
-   volver al estado de demo.
-3. **Antes de presentar**, ejecutar `02_seed.sql` para que todos vean lo mismo.
+2. **Los datos no se versionan.** Cada uno carga `14_estado_inicial_limpio.sql`
+   cuando necesita volver a cero.
+3. **Antes de presentar**, ejecutar `14_estado_inicial_limpio.sql` para que
+   todos vean el mismo estado limpio. Si la pauta pide datos de ejemplo,
+   ejecutar `02_seed.sql` de forma consciente.
 4. **No subir respaldos ni credenciales.** `.gitignore` ya excluye `*.bak`,
    logs y `config.local.php`.
 
@@ -262,11 +269,11 @@ Para la evaluación local, la opción recomendada es **cada uno con su base**.
 |---|---|---|
 | HTTP 500 al entrar | No conecta a SQL Server | Revisar `DB_DSN` y que el servicio esté iniciado |
 | `Error Locating Server/Instance Specified` | El nombre de instancia no coincide | Ejecuta `verificar_rnf.ps1` sin parámetros para detectarla, o pasa `-ServerInstance` correcto |
-| `Cannot open database "..."` | Falta crear/cargar la base | Ejecuta las migraciones 05–12 y el seed con tu nombre de base (§0) |
+| `Cannot open database "..."` | Falta crear/cargar la base | Ejecuta las migraciones 05–12 y `14_estado_inicial_limpio.sql` con tu nombre de base (§0) |
 | "Tu acceso expiró (24 h)" | Venció el JWT | Entrar de nuevo; es el comportamiento esperado de RF05 |
 | `An invalid keyword 'CharacterSet'` | DSN con `CharacterSet` | Quitarlo: `pdo_sqlsrv` usa UTF-8 por defecto |
 | `Login failed for user` | Autenticación | Usar Windows (`DB_USER = null`) o crear login SQL |
-| `Cannot open database "SALCI"` | Falta ejecutar los scripts | Ejecutar `01_schema.sql` y `02_seed.sql` |
+| `Cannot open database "SALCI"` | Falta ejecutar los scripts | Ejecutar `01_schema.sql`, `12_eliminar_producto.sql` y `14_estado_inicial_limpio.sql` |
 | Apache no inicia | Puerto 80 ocupado | Detener el otro proceso o usar el servidor embebido |
 | La página sale sin estilos | Unión mal creada | Revisar `C:\xampp\htdocs\salci\assets\style.css` |
 
