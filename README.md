@@ -56,6 +56,7 @@ SALCI-2/
 │  ├─ auditoria-3FN.md  auditoría formal de normalización
 │  ├─ como-ejecutar.md  guía para clonar y ejecutar en otro PC
 │  ├─ defensa.md        guion de presentación y respuestas probables
+│  ├─ mapa-modulos.md   qué hace cada pantalla y dónde se repiten funciones
 │  ├─ rf02-resend.md    correo/webhook de alertas RF02
 │  ├─ rnf.md            requerimientos no funcionales RNF01–RNF06
 │  ├─ figuras/          Figura 1 (casos de uso), 2 (BPMN) y 3 (MER) en Mermaid

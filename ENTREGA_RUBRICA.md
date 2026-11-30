@@ -40,6 +40,7 @@ responsabilidad y ética profesional.
 | Verificar RNF y RF13 | [`verificar_rnf.ps1`](verificar_rnf.ps1) |
 | Ver evidencia SQL de RNF | [`db/10_verificacion_rnf.sql`](db/10_verificacion_rnf.sql) |
 | Guion para defender | [`docs/defensa.md`](docs/defensa.md) |
+| Qué hace cada módulo / funciones repetidas | [`docs/mapa-modulos.md`](docs/mapa-modulos.md) |
 | Instalar en otro equipo | [`docs/como-ejecutar.md`](docs/como-ejecutar.md) |
 | Modelo y relaciones | [`docs/MER-corregido.md`](docs/MER-corregido.md) · [`db/diagrama.dbml`](db/diagrama.dbml) |
 | Normalización 3FN | [`docs/auditoria-3FN.md`](docs/auditoria-3FN.md) |
