@@ -84,7 +84,10 @@ if (!defined('JWT_SECRET')
     || stripos((string) JWT_SECRET, 'PEG-AQUI') !== false) {
     throw new RuntimeException(
         'Falta una clave JWT_SECRET válida en app/config.local.php. '
-        . 'Cópiala desde config.local.php.example y genera una con: '
-        . 'php -r "echo bin2hex(random_bytes(32));"'
+        . 'Desde la raíz del proyecto ejecuta: '
+        . 'powershell -ExecutionPolicy Bypass -File setup_local.ps1 '
+        . '(crea la clave propia y no sobrescribe un archivo existente). '
+        . 'Si ya habías copiado el ejemplo con PEG-AQUI, borra '
+        . 'app/config.local.php y vuelve a ejecutar el script.'
     );
 }

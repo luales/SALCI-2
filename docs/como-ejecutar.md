@@ -266,6 +266,7 @@ Para la evaluación local, la opción recomendada es **cada uno con su base**.
 
 | Síntoma | Causa probable | Solución |
 |---|---|---|
+| `Falta una clave JWT_SECRET válida` | Falta `app/config.local.php` o quedó con `PEG-AQUI...` | Ejecutar `setup_local.ps1`; si el archivo ya existe con el marcador, borrarlo y volver a ejecutar |
 | HTTP 500 al entrar | No conecta a SQL Server | Revisar `DB_DSN` y que el servicio esté iniciado |
 | `Error Locating Server/Instance Specified` | El nombre de instancia no coincide | Ejecuta `verificar_rnf.ps1` sin parámetros para detectarla, o pasa `-ServerInstance` correcto |
 | `Cannot open database "..."` | Falta crear/cargar la base | Ejecuta las migraciones 05–12 y `14_estado_inicial_limpio.sql` con tu nombre de base (§0) |
