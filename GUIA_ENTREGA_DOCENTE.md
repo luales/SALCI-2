@@ -64,7 +64,7 @@ Completar estos datos (los que falten, ponerlos antes de exportar el PDF):
 - `http://localhost/salci/login.php` con la base en estado limpio.
 - `ENTREGA_RUBRICA.md` (índice rápido de evidencias).
 - `db/01_schema.sql`, `db/03_queries.sql`, `db/13_crud_demostracion.sql`.
-- `docs/defensa.md` y `docs/MER-corregido.md`.
+- `docs/defensa.md`, `docs/flujo-interno.md` y `docs/MER-corregido.md`.
 - Terminal con `verificar_rnf.ps1` ya ejecutado (**7 correctos, 0 a revisar**).
 
 **Estado inicial esperado:** 1 sucursal (Chillán), 1 usuario ADMIN, 0 productos, lotes, ventas, clientes, proveedores, movimientos y alertas. Los datos que se vean en pantalla se crean durante la demo.
@@ -79,5 +79,6 @@ Completar estos datos (los que falten, ponerlos antes de exportar el PDF):
 - [ ] Figuras de casos de uso, BPMN y MER numeradas con título y explicación.
 - [ ] Capturas actualizadas o aclaración de que la demo se hará desde cero.
 - [ ] `verificar_rnf.ps1` en verde y `db/13_crud_demostracion.sql` con `EXIT=0`.
+- [ ] Si quedaron datos de prueba, recargar `db/14_estado_inicial_limpio.sql`.
 - [ ] `app/config.local.php` y `*.bak` fuera de Git.
 - [ ] Cronómetro practicado: la exposición no pasa de 10 minutos.

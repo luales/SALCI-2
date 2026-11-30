@@ -489,6 +489,9 @@ nombre de base; descoméntalo y ejecútalo solo cuando sea necesario.
   evidencias, comandos de verificación y checklist de entrega.
 - `docs/defensa.md`: guion de presentación, recorrido de demostración y
   respuestas a las preguntas habituales de la defensa.
+- [`docs/flujo-interno.md`](docs/flujo-interno.md): cómo funcionan los scripts,
+  la comunicación frontend↔backend y qué pasa internamente en cada operación.
+- `docs/mapa-modulos.md`: función real de los 12 módulos y sus solapamientos.
 - `docs/capturas/`: capturas del demo limpio (login, panel, POS y los CRUD).
 - `docs/MER-corregido.md` y `db/diagrama.dbml`: modelo y relaciones.
 - `docs/rf02-resend.md`: configuración de Resend y webhook para alertas RF02.

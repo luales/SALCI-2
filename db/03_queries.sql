@@ -19,8 +19,10 @@ GO
 SET NOCOUNT ON;
 
 /* Parametros de prueba (en el prototipo vienen del formulario) */
-DECLARE @username    NVARCHAR(50)  = N'cajero.chillan';
-DECLARE @password    NVARCHAR(100) = N'Salci2026!';
+/* En el estado limpio el único usuario es el ADMIN; con 02_seed.sql
+   también puedes probar N'cajero.chillan' / N'Salci2026!'. */
+DECLARE @username    NVARCHAR(50)  = N'gerson.admin.chillan';
+DECLARE @password    NVARCHAR(100) = N'445583749';
 DECLARE @sucursal_id INT           = NULL;   -- NULL = todas las sucursales
 
 
