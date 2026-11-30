@@ -158,11 +158,7 @@ Demostración rápida: `curl -I http://localhost/salci/login.php`, abrir
 `transferencias.png`, `usuarios.png`, `sucursales.png`, `ventas.png`,
 `reportes.png`.
 
-`docs/figuras/`: fuentes editables de la **Figura 1** (casos de uso),
-**Figura 2** (BPMN 2.0) y **Figura 3** (MER), en Mermaid. Se exportan a
-PNG/SVG desde <https://mermaid.live> o con
-`mmdc -i figura3-mer.mmd -o figura3-mer.png`. El MER también está como
-DBML en `db/diagrama.dbml` (dbdiagram.io).
+`docs/figuras/`: **Figura 1** (casos de uso), **Figura 2** (BPMN 2.0) y **Figura 3** (MER 3FN) exportadas en PNG y SVG junto a sus fuentes editables en Mermaid (`.mmd`), más sus especificaciones y textos para el informe en [`docs/diagramas-y-casos-de-uso.md`](diagramas-y-casos-de-uso.md). El MER también está en DBML en `db/diagrama.dbml` (dbdiagram.io).
 
 ---
 

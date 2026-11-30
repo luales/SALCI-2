@@ -1,8 +1,7 @@
-%% Figura 3 — Modelo Entidad-Relación corregido de SALCI (3FN)
-%% Equivalente legible de db/diagrama.dbml. Exportable desde https://mermaid.live
+%% Figura 3 — Modelo Entidad-Relación Normalizado de SALCI (3FN, 12 tablas)
+%% Alineado 1:1 con db/01_schema.sql y db/diagrama.dbml. Exportable desde https://mermaid.live
 erDiagram
     SUCURSALES  ||--o{ USUARIOS              : "sucursal_id"
-    SUCURSALES  ||--o{ PRODUCTOS             : "productos del catálogo"
     SUCURSALES  ||--o{ INVENTARIO            : "stock local"
     SUCURSALES  ||--o{ LOTES                 : "ingresos recibidos"
     SUCURSALES  ||--o{ VENTAS                : "ventas de la sede"
@@ -24,25 +23,24 @@ erDiagram
     USUARIOS    ||--o{ VENTAS                : "usuario_id"
     USUARIOS    ||--o{ TRANSACCIONES         : "usuario_id"
     VENTAS      ||--|{ VENTA_DETALLE         : "venta_id"
-    VENTAS      ||--o{ TRANSACCIONES         : "venta_id"
     VENTAS      ||--o{ DESPACHOS_PENDIENTES  : "venta_id"
     LOTES       ||--o{ TRANSACCIONES         : "lote_id"
     VENTA_DETALLE ||--o{ TRANSACCIONES       : "venta_detalle_id"
 
     SUCURSALES {
         int id PK
-        string nombre
+        string nombre UK
         string direccion
         bit activa
-        datetime created_at
+        datetime2 created_at
     }
     USUARIOS {
         int id PK
-        int sucursal_id FK
         string username UK
-        string password_hash
-        string salt
+        char password_hash
+        char salt
         string rol
+        int sucursal_id FK
         bit activo
     }
     PRODUCTOS {
@@ -54,8 +52,9 @@ erDiagram
         bit activo
     }
     INVENTARIO {
-        int producto_id PK,FK
-        int sucursal_id PK,FK
+        int id PK
+        int producto_id UK,FK
+        int sucursal_id UK,FK
         int stock
     }
     PROVEEDORES {
@@ -73,15 +72,16 @@ erDiagram
         string telefono
         string email
         string direccion
+        bit activo
     }
     LOTES {
         int id PK
         int producto_id FK
-        int sucursal_id FK
         int proveedor_id FK
         string numero_lote
-        datetime fecha_ingreso
         int cantidad
+        int sucursal_id FK
+        datetime2 fecha_ingreso
         bit anulado
     }
     VENTAS {
@@ -89,46 +89,50 @@ erDiagram
         int sucursal_id FK
         int comprador_id FK
         int usuario_id FK
-        datetime fecha
+        datetime2 fecha
+        decimal subtotal
+        decimal iva
         decimal total
         string estado
     }
     VENTA_DETALLE {
         int id PK
-        int venta_id FK
-        int producto_id FK
+        int venta_id UK,FK
+        int producto_id UK,FK
         int cantidad
         decimal precio_unitario
         decimal subtotal
     }
     TRANSACCIONES {
-        int id PK
+        bigint id PK
+        uniqueidentifier grupo_id
+        string tipo
         int producto_id FK
         int sucursal_id FK
-        int usuario_id FK
-        int lote_id FK
-        int venta_detalle_id FK
-        string tipo
         int cantidad
         int stock_resultante
-        datetime fecha
-        uniqueidentifier grupo_id
+        int lote_id FK
+        int venta_detalle_id FK
+        int usuario_id FK
+        datetime2 fecha
     }
     DESPACHOS_PENDIENTES {
         int id PK
+        int producto_id FK
         int sucursal_id FK
         int comprador_id FK
         int venta_id FK
-        int producto_id FK
+        string destino
         int cantidad
         string estado
-        datetime fecha_entrega
+        datetime2 fecha_creacion
+        datetime2 fecha_entrega
     }
     REGISTRO_ALERTAS {
         int id PK
         int producto_id FK
         int sucursal_id FK
-        datetime fecha
+        datetime2 fecha
         string mensaje
         int stock_al_momento
         bit leida

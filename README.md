@@ -60,7 +60,8 @@ SALCI-2/
 │  ├─ mapa-modulos.md   qué hace cada pantalla y dónde se repiten funciones
 │  ├─ rf02-resend.md    correo/webhook de alertas RF02
 │  ├─ rnf.md            requerimientos no funcionales RNF01–RNF06
-│  ├─ figuras/          Figura 1 (casos de uso), 2 (BPMN) y 3 (MER) en Mermaid
+│  ├─ diagramas-y-casos-de-uso.md  especificaciones CU y textos secciones 5–7 APA
+│  ├─ figuras/          Figura 1 (casos de uso), 2 (BPMN) y 3 (MER) en PNG, SVG y .mmd
 │  └─ capturas/         login, panel, POS, reportes y CRUD
 └─ app/                    prototipo PHP
    ├─ config.php           DSN y parámetros

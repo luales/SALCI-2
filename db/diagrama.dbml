@@ -1,5 +1,5 @@
 // =====================================================================
-// SALCI v3 - Modelo fisico corregido (RF15 / RF08) y normalizado (3FN)
+// SALCI v4 - Modelo fisico corregido (RF15 / RF08) y normalizado (3FN)
 // Pegar este archivo en https://dbdiagram.io  ->  Export PNG
 // Reemplaza la Figura 3 del informe (que mostraba solo 7 tablas).
 // =====================================================================
@@ -39,6 +39,7 @@ Table productos {
   nombre       nvarchar(150) [not null]
   precio       decimal(12,2) [not null, default: 0, note: 'precio de lista (RF15)']
   stock_minimo int           [not null, default: 0, note: 'umbral global (RF10)']
+  activo       bit           [not null, default: 1]
   created_at   datetime2     [not null]
   created_by   nvarchar(50)
   updated_at   datetime2
@@ -104,8 +105,11 @@ Table lotes {
   cantidad      int           [not null, note: 'CHECK cantidad > 0']
   sucursal_id   int           [not null, ref: > sucursales.id]
   fecha_ingreso datetime2     [not null]
+  anulado       bit           [not null, default: 0, note: 'baja lógica con ajuste (RF04)']
   created_at    datetime2     [not null]
   created_by    nvarchar(50)
+  updated_at    datetime2
+  updated_by    nvarchar(50)
 
   indexes {
     (producto_id, fecha_ingreso)

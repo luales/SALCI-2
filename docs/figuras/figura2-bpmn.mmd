@@ -1,50 +1,55 @@
-%% Figura 2 — BPMN 2.0 del Proceso Logístico y Alertas en SALCI
-%% Carriles: Operador de Sucursal, Sistema Central SALCI, Base de datos y
-%% Sistema de Alertas. Fuente editable en Mermaid (https://mermaid.live).
+%% Figura 2 — BPMN 2.0 del Proceso de Venta POS, Control de Stock y Alertas en SALCI
+%% Carriles: Operador de Sucursal, Sistema Central SALCI (PHP),
+%% Base de Datos SQL Server y Sistema de Alertas (RF02).
+%% Fuente editable en Mermaid (https://mermaid.live).
 flowchart TD
     subgraph L1["Operador de Sucursal"]
-        A([Inicio: solicitud del cliente]) --> B[Ingresar SKU y cantidad en el POS]
-        Z[Avisar al cliente / Venta cancelada por stock]:::fin
-        W([Fin: venta concretada]):::fin
+        A((Inicio: solicitud del cliente)) --> B[Armar carrito, elegir comprador y confirmar cobro en POS]
+        Z[Informar error de validación o stock insuficiente] --> E_ERR(((Fin: venta cancelada))):::finerr
+        W(((Fin: ticket emitido y venta completada))):::fin
     end
 
-    subgraph L2["Sistema Central SALCI"]
-        C{¿Datos válidos?}
-        D{¿Stock disponible?}
-        M[Abrir transacción SQL]
-        N[Descontar inventario]
-        O[Insertar venta_detalle y asiento SALIDA]
-        P{¿Saldo resultante crítico?}
-        Q[COMMIT: consolidar cambios]
+    subgraph L2["Sistema Central SALCI (PHP)"]
+        C{X: ¿CSRF, sesión JWT y datos válidos?}
+        M[Iniciar transacción SQL Server BEGIN TRAN]
+        D{X: ¿Stock >= cantidad solicitada?}
+        N[Insertar venta y líneas venta_detalle]
+        O[Descontar inventario y registrar SALIDA en transacciones]
+        P{X: ¿Stock resultante <= stock_minimo?}
+        Q[Ejecutar COMMIT: consolidar transacción]
+        RB[Ejecutar ROLLBACK: revertir cambios]
+        GW_POST{+ : Despacho post-COMMIT}
     end
 
-    subgraph L3["Base de datos SQL Server"]
-        R[(Consultar stock con UPDLOCK)]
-        S[(Registrar bitácora / auditoría)]
+    subgraph L3["Base de Datos SQL Server"]
+        R[(Bloquear y consultar inventario con UPDLOCK, ROWLOCK)]
+        S[(Triggers RF13: registrar auditoría updated_at/by)]
+        T[(Insertar alerta en registro_alertas)]
     end
 
-    subgraph L4["Sistema de Alertas"]
-        T[Registrar alerta en registro_alertas]
-        U[Enviar correo electrónico]
-        V[Enviar webhook JSON]
+    subgraph L4["Sistema de Alertas (RF02)"]
+        U[Enviar correo vía API Resend]
+        V[Enviar notificación POST JSON a Webhook]
     end
 
     B --> C
-    C -- No --> B
-    C -- Sí --> R
+    C -- No --> Z
+    C -- Sí --> M
+    M --> R
     R --> D
-    D -- No --> Z
-    D -- Sí --> M
-    M --> N
+    D -- No --> RB
+    RB --> Z
+    D -- Sí --> N
     N --> O
     O --> S
     S --> P
     P -- Sí --> T
     T --> Q
     P -- No --> Q
-    Q --> U
-    Q --> V
-    U --> W
-    V --> W
+    Q --> GW_POST
+    GW_POST -- "Siempre" --> W
+    GW_POST -- "Si stock crítico" --> U
+    GW_POST -- "Si stock crítico" --> V
 
-    classDef fin fill:#0b1220,stroke:#93c5fd,color:#e2e8f0;
+    classDef fin fill:#0f172a,stroke:#0284c7,color:#f8fafc,stroke-width:3px;
+    classDef finerr fill:#450a0a,stroke:#dc2626,color:#fef2f2,stroke-width:3px;

@@ -46,7 +46,7 @@ responsabilidad y ética profesional.
 | Modelo y relaciones | [`docs/MER-corregido.md`](docs/MER-corregido.md) · [`db/diagrama.dbml`](db/diagrama.dbml) |
 | Normalización 3FN | [`docs/auditoria-3FN.md`](docs/auditoria-3FN.md) |
 | Capturas del prototipo | [`docs/capturas/`](docs/capturas/) |
-| Diagramas editables | [`docs/figuras/`](docs/figuras/) |
+| Diagramas editables y exportados | [`docs/figuras/`](docs/figuras/) (PNG, SVG y `.mmd`) · [`docs/diagramas-y-casos-de-uso.md`](docs/diagramas-y-casos-de-uso.md) |
 | Alertas RF02 | [`docs/rf02-resend.md`](docs/rf02-resend.md) |
 
 **Comandos de comprobación desde la raíz del repo:**
@@ -154,9 +154,9 @@ SQL Server las claves foráneas son nativas y se comprueban en
 | 2. Introducción | PDF pág. 3 |
 | 3. Análisis de la problemática | PDF pág. 4 |
 | 4. Actores y requerimientos | PDF pág. 5 (RF/RNF), completar con este archivo §3 |
-| 5. Diagramas de caso de uso | PDF pág. 9 · [`docs/figuras/figura1-casos-de-uso.mmd`](docs/figuras/figura1-casos-de-uso.mmd) |
-| 6. Diagrama BPMN | PDF págs. 11–12 · [`docs/figuras/figura2-bpmn.mmd`](docs/figuras/figura2-bpmn.mmd) |
-| 7. MER normalizado | PDF págs. 13–14 · [`docs/figuras/figura3-mer.mmd`](docs/figuras/figura3-mer.mmd), [`db/diagrama.dbml`](db/diagrama.dbml), [`docs/auditoria-3FN.md`](docs/auditoria-3FN.md) |
+| 5. Diagramas de caso de uso y especificaciones | [`docs/diagramas-y-casos-de-uso.md`](docs/diagramas-y-casos-de-uso.md) §5 · [`docs/figuras/figura1-casos-de-uso.png`](docs/figuras/figura1-casos-de-uso.png) |
+| 6. Diagrama BPMN | [`docs/diagramas-y-casos-de-uso.md`](docs/diagramas-y-casos-de-uso.md) §6 · [`docs/figuras/figura2-bpmn.png`](docs/figuras/figura2-bpmn.png) |
+| 7. MER normalizado | [`docs/diagramas-y-casos-de-uso.md`](docs/diagramas-y-casos-de-uso.md) §7 · [`docs/figuras/figura3-mer.png`](docs/figuras/figura3-mer.png), [`db/diagrama.dbml`](db/diagrama.dbml), [`docs/auditoria-3FN.md`](docs/auditoria-3FN.md) |
 | 8. Implementación de base de datos | Tomar de [`db/01_schema.sql`](db/01_schema.sql), [`db/03_queries.sql`](db/03_queries.sql), [`README.md`](README.md) §5–6 |
 | 9. Prototipo con interfaz gráfica | Tomar de [`app/`](app/) y [`docs/capturas/`](docs/capturas/) |
 | 10. Pruebas en entorno local y respaldo | Tomar de [`docs/como-ejecutar.md`](docs/como-ejecutar.md), [`db/14_estado_inicial_limpio.sql`](db/14_estado_inicial_limpio.sql), [`db/04_backup.sql`](db/04_backup.sql), este archivo §0 y §6 |

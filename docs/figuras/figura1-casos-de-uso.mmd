@@ -1,35 +1,76 @@
 %% Figura 1 — Diagrama General de Casos de Uso del Sistema SALCI
-%% Fuente editable en Mermaid. Se puede exportar a PNG/SVG desde
-%% https://mermaid.live o con: mmdc -i figura1-casos-de-uso.mmd -o figura1.png
-usecaseDiagram
-    actor Administrador as Admin
-    actor "Trabajador / Operador" as Operador
-    actor "Sistema Automatizado" as Sistema
+%% Sintaxis Mermaid válida (flowchart LR con frontera del sistema y estereotipos UML).
+%% Se complementa con las imágenes vectoriales/raster figura1-casos-de-uso.png y .svg.
+flowchart LR
+    Admin(["👤 Administrador"])
+    Operador(["👤 Trabajador / Operador"])
+    Sistema(["⚙ Sistema Automatizado"])
 
-    Admin --> (Autenticarse)
-    Operador --> (Autenticarse)
+    subgraph SALCI["«system» SALCI — Control de Inventario y Alertas Logísticas"]
+        direction TB
+        subgraph Seguridad["Seguridad y Administración"]
+            CU01(["CU-01: Autenticarse (JWT + SHA-256)"])
+            CU02(["CU-02: Administrar usuarios y roles"])
+            CU03(["CU-03: Administrar sucursales"])
+        end
 
-    Admin --> (Administrar usuarios)
-    Admin --> (Administrar sucursales)
-    Admin --> (Gestionar productos)
-    Admin --> (Ver dashboard ejecutivo)
-    Admin --> (Exportar reportes CSV)
+        subgraph Catalogo["Catálogo y Contrapartes"]
+            CU04(["CU-04: Gestionar productos (CRUD)"])
+            CU05(["CU-05: Gestionar proveedores"])
+            CU06(["CU-06: Registrar compradores"])
+        end
 
-    Operador --> (Registrar ingresos con lotes)
-    Operador --> (Procesar venta / salida POS)
-    Operador --> (Gestionar despachos)
-    Operador --> (Transferir stock entre sucursales)
-    Operador --> (Consultar stock en vivo)
-    Operador --> (Ver dashboard ejecutivo)
+        subgraph Operaciones["Operación Logística y Ventas"]
+            CU07(["CU-07: Registrar ingreso de lotes"])
+            CU08(["CU-08: Procesar venta POS (N:N)"])
+            CU09(["CU-09: Consultar y anular ventas"])
+            CU10(["CU-10: Gestionar despachos"])
+            CU11(["CU-11: Transferir stock entre sedes"])
+        end
 
-    Sistema --> (Evaluar stock crítico)
-    Sistema --> (Enviar alertas logísticas)
-    Sistema --> (Registrar auditoría inmutable)
+        subgraph Reporting["Reportes y Monitoreo"]
+            CU12(["CU-12: Consultar stock y dashboard"])
+            CU13(["CU-13: Exportar reportes CSV"])
+            CU14(["CU-14: Evaluar stock crítico"])
+            CU15(["CU-15: Enviar alertas (Correo/Webhook)"])
+            CU16(["CU-16: Registrar auditoría y kardex"])
+        end
+    end
 
-    (Autenticarse) ..> (Registrar auditoría inmutable) : <<include>>
-    (Procesar venta / salida POS) ..> (Registrar auditoría inmutable) : <<include>>
-    (Registrar ingresos con lotes) ..> (Registrar auditoría inmutable) : <<include>>
-    (Transferir stock entre sucursales) ..> (Registrar auditoría inmutable) : <<include>>
-    (Procesar venta / salida POS) ..> (Evaluar stock crítico) : <<extend>>
-    (Registrar ingresos con lotes) ..> (Evaluar stock crítico) : <<extend>>
-    (Evaluar stock crítico) ..> (Enviar alertas logísticas) : <<extend>>
+    Admin --> CU01
+    Admin --> CU02
+    Admin --> CU03
+    Admin --> CU04
+    Admin --> CU05
+    Admin --> CU06
+    Admin --> CU07
+    Admin --> CU08
+    Admin --> CU09
+    Admin --> CU10
+    Admin --> CU11
+    Admin --> CU12
+    Admin --> CU13
+
+    Operador --> CU01
+    Operador --> CU06
+    Operador --> CU07
+    Operador --> CU08
+    Operador --> CU10
+    Operador --> CU11
+    Operador --> CU12
+    Operador --> CU13
+
+    Sistema --> CU14
+    Sistema --> CU15
+    Sistema --> CU16
+
+    CU07 -. "<<include>>" .-> CU16
+    CU08 -. "<<include>>" .-> CU16
+    CU09 -. "<<include>>" .-> CU16
+    CU10 -. "<<include>>" .-> CU16
+    CU11 -. "<<include>>" .-> CU16
+
+    CU08 -. "<<extend>>" .-> CU14
+    CU07 -. "<<extend>>" .-> CU14
+    CU11 -. "<<extend>>" .-> CU14
+    CU14 -. "<<extend>>" .-> CU15
