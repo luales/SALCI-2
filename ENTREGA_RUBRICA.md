@@ -41,6 +41,7 @@ responsabilidad y ética profesional.
 | Ver evidencia SQL de RNF | [`db/10_verificacion_rnf.sql`](db/10_verificacion_rnf.sql) |
 | Guion para defender | [`docs/defensa.md`](docs/defensa.md) |
 | Cómo funcionan los scripts y el backend por dentro | [`docs/flujo-interno.md`](docs/flujo-interno.md) |
+| Presentación para Canva (PPTX + PDF) | [`docs/presentacion/`](docs/presentacion/) |
 | Qué hace cada módulo / funciones repetidas | [`docs/mapa-modulos.md`](docs/mapa-modulos.md) |
 | Instalar en otro equipo | [`docs/como-ejecutar.md`](docs/como-ejecutar.md) |
 | Crear `config.local.php` propio (JWT) | [`setup_local.ps1`](setup_local.ps1) |

@@ -491,6 +491,8 @@ nombre de base; descoméntalo y ejecútalo solo cuando sea necesario.
   respuestas a las preguntas habituales de la defensa.
 - [`docs/flujo-interno.md`](docs/flujo-interno.md): cómo funcionan los scripts,
   la comunicación frontend↔backend y qué pasa internamente en cada operación.
+- [`docs/presentacion/`](docs/presentacion/): presentación `.pptx` lista para
+  importar a Canva, PDF de respaldo y guion de 10 minutos.
 - `docs/mapa-modulos.md`: función real de los 12 módulos y sus solapamientos.
 - `docs/capturas/`: capturas del demo limpio (login, panel, POS y los CRUD).
 - `docs/MER-corregido.md` y `db/diagrama.dbml`: modelo y relaciones.

@@ -65,6 +65,7 @@ Completar estos datos (los que falten, ponerlos antes de exportar el PDF):
 - `ENTREGA_RUBRICA.md` (índice rápido de evidencias).
 - `db/01_schema.sql`, `db/03_queries.sql`, `db/13_crud_demostracion.sql`.
 - `docs/defensa.md`, `docs/flujo-interno.md` y `docs/MER-corregido.md`.
+- Presentación: `docs/presentacion/SALCI_Evaluacion4.pptx` (o el PDF).
 - Terminal con `verificar_rnf.ps1` ya ejecutado (**7 correctos, 0 a revisar**).
 
 **Estado inicial esperado:** 1 sucursal (Chillán), 1 usuario ADMIN, 0 productos, lotes, ventas, clientes, proveedores, movimientos y alertas. Los datos que se vean en pantalla se crean durante la demo.
