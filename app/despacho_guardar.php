@@ -42,39 +42,74 @@ try {
         throw new RuntimeException('El comprador no existe o está de baja.');
     }
 
-    if ($venta > 0) {
-        $st = $pdo->prepare(
-            'SELECT v.sucursal_id,
-                    ISNULL((SELECT SUM(d.cantidad)
-                              FROM venta_detalle d
-                             WHERE d.venta_id = v.id
-                               AND d.producto_id = :producto), 0) AS vendidos
-               FROM ventas v
-              WHERE v.id = :id AND v.estado = \'COMPLETADA\''
-        );
-        $st->execute([':id' => $venta, ':producto' => $producto]);
-        $ventaFila = $st->fetch();
-
-        if (!$ventaFila) {
-            throw new RuntimeException('El folio de venta no existe o no está completada.');
-        }
-
-        if ((int) $ventaFila['sucursal_id'] !== $sucursal) {
-            throw new RuntimeException('La venta pertenece a otra sucursal.');
-        }
-
-        if ((int) $ventaFila['vendidos'] < (int) $cantidad) {
-            throw new RuntimeException(
-                'La venta indicada no contiene ese producto en la cantidad solicitada.'
-            );
-        }
-    }
-
     op_tx($pdo, static function () use (
         $pdo, $producto, $sucursal, $comprador, $destino, $cantidad, $venta, $user
     ): void {
+        $cantidadInt = (int) $cantidad;
+
+        if ($venta > 0) {
+            /* El folio de venta ya descontó stock en el POS. Aquí solo se
+               controla que la suma de despachos no supere lo vendido. */
+            $st = $pdo->prepare(
+                'SELECT v.sucursal_id, v.estado,
+                        ISNULL((SELECT SUM(d.cantidad)
+                                  FROM venta_detalle d
+                                 WHERE d.venta_id = v.id
+                                   AND d.producto_id = :producto_vendido), 0) AS vendidos,
+                        ISNULL((SELECT SUM(dp.cantidad)
+                                  FROM despachos_pendientes dp
+                                 WHERE dp.venta_id = v.id
+                                   AND dp.producto_id = :producto_despachado
+                                   AND dp.estado <> \'CANCELADO\'), 0) AS despachados
+                   FROM ventas v WITH (UPDLOCK, ROWLOCK)
+                  WHERE v.id = :id'
+            );
+            $st->execute([
+                ':id'                  => $venta,
+                ':producto_vendido'    => $producto,
+                ':producto_despachado' => $producto,
+            ]);
+            $ventaFila = $st->fetch();
+
+            if (!$ventaFila || $ventaFila['estado'] !== 'COMPLETADA') {
+                throw new RuntimeException('El folio de venta no existe o no está completada.');
+            }
+
+            if ((int) $ventaFila['sucursal_id'] !== $sucursal) {
+                throw new RuntimeException('La venta pertenece a otra sucursal.');
+            }
+
+            $pendiente = (int) $ventaFila['vendidos'] - (int) $ventaFila['despachados'];
+            if ($pendiente < $cantidadInt) {
+                throw new RuntimeException(
+                    'La venta solo tiene ' . max(0, $pendiente)
+                    . ' unidad(es) pendiente(s) de despacho para ese producto.'
+                );
+            }
+        } else {
+            /* Despacho sin venta: es una salida física real. Se valida el
+               saldo disponible al crear la solicitud para no dejarla en un
+               estado que después no podrá completarse. */
+            $st = $pdo->prepare(
+                'SELECT stock
+                   FROM inventario WITH (UPDLOCK, ROWLOCK)
+                  WHERE producto_id = :producto AND sucursal_id = :sucursal'
+            );
+            $st->execute([':producto' => $producto, ':sucursal' => $sucursal]);
+            $stock = $st->fetchColumn();
+
+            if ($stock === false) {
+                throw new RuntimeException('El producto no tiene inventario en esa sucursal.');
+            }
+            if ((int) $stock < $cantidadInt) {
+                throw new RuntimeException(
+                    'Stock insuficiente: saldo disponible ' . (int) $stock . '.'
+                );
+            }
+        }
+
         $aud = op_auditoria($user);
-        $st = $pdo->prepare(
+        $ins = $pdo->prepare(
             'INSERT INTO despachos_pendientes
                 (producto_id, sucursal_id, comprador_id, venta_id, destino,
                  cantidad, estado, created_by)
@@ -82,13 +117,13 @@ try {
                 (:producto, :sucursal, :comprador, :venta, :destino,
                  :cantidad, \'PENDIENTE\', :by)'
         );
-        $st->execute([
+        $ins->execute([
             ':producto'  => $producto,
             ':sucursal'  => $sucursal,
             ':comprador' => $comprador,
             ':venta'     => $venta > 0 ? $venta : null,
             ':destino'   => $destino,
-            ':cantidad'  => (int) $cantidad,
+            ':cantidad'  => $cantidadInt,
             ':by'        => $aud['by'],
         ]);
     });

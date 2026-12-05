@@ -71,8 +71,9 @@ N:N que mostrar, y la pauta pide explícitamente un informe N:N.
 
 - `INGRESO` → lote opcional (RF04 dice "opcionalmente").
 - `SALIDA` → exige `venta_detalle_id` (no puede haber salida por venta sin línea de venta).
+- `DESPACHO_SALIDA` → salida física por despacho sin venta; no lleva lote ni detalle.
 - `TRANSFERENCIA_SALIDA` / `TRANSFERENCIA_INGRESO` → comparten `grupo_id` (doble asiento, RF12).
-- `AJUSTE` → sin documento.
+- `AJUSTE` → reversa de lote o de venta; sin ambos documentos es una merma.
 
 ## 4. Modelo resultante: 12 entidades
 

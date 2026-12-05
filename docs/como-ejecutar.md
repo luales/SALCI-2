@@ -105,7 +105,9 @@ Desde la carpeta del proyecto:
 ```bat
 sqlcmd -S .\SQLEXPRESS -E -C -i db\01_schema.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\12_eliminar_producto.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\15_migracion_despacho_salida.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\14_estado_inicial_limpio.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\16_verificacion_movimientos.sql
 ```
 
 - `01_schema.sql` crea la base `SALCI` si no existe y todas las tablas.
@@ -114,13 +116,16 @@ sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\14_estado_inicial_limpio.sql
 - `14_estado_inicial_limpio.sql` deja 1 sucursal (Chillán), el admin
   `gerson.admin.chillan` y todo el resto en cero.
 - `02_seed.sql` es opcional: carga datos de demostración para capturas.
+- `16_verificacion_movimientos.sql` es solo lectura y concilia stock contra
+  kardex y transferencias; cada bloque debe devolver 0 filas.
 - `01_schema.sql` ya incluye `productos.precio`, `productos.activo`,
   `lotes.anulado`, las columnas de auditoría de RF13 y el `ck_transacciones_origen`
   actualizado. Si tu base venía de una versión anterior, aplica una sola vez
   las migraciones `05_migracion_pos.sql`, `06_migracion_productos_activo.sql`
   y `07_migracion_lotes_anulado.sql`; para RF13 ejecuta tambien
-  `08_migracion_auditoria.sql` con `-I` y luego
-  `09_migracion_ajuste_origen.sql`, antes de dejar el estado limpio.
+  `08_migracion_auditoria.sql` con `-I`, luego
+  `09_migracion_ajuste_origen.sql` y `15_migracion_despacho_salida.sql`,
+  antes de dejar el estado limpio.
 
 > **Aviso:** `14_estado_inicial_limpio.sql` y `02_seed.sql` borran todos los
 > datos actuales. Usa `14` para empezar de cero y `02` solo si quieres cargar
@@ -219,7 +224,7 @@ Reglas para que la base no se desincronice:
 1. **La fuente de verdad es `db/01_schema.sql`.** Si cambias una tabla, cambia
    el script y haz commit. No modifiques la base "a mano" y dejes el script
    atrás: el resto no recibe el cambio. Después de un `git pull`, si aparecen
-   scripts `05_*` a `09_*`, ejecútalos una vez en tu base local.
+   scripts `05_*` a `15_*`, ejecútalos una vez en tu base local.
 2. **Los datos no se versionan.** Cada uno carga `14_estado_inicial_limpio.sql`
    cuando necesita volver a cero.
 3. **Antes de presentar**, ejecutar `14_estado_inicial_limpio.sql` para que
@@ -269,7 +274,7 @@ Para la evaluación local, la opción recomendada es **cada uno con su base**.
 | `Falta una clave JWT_SECRET válida` | Falta `app/config.local.php` o quedó con `PEG-AQUI...` | Ejecutar `setup_local.ps1`; si el archivo ya existe con el marcador, borrarlo y volver a ejecutar |
 | HTTP 500 al entrar | No conecta a SQL Server | Revisar `DB_DSN` y que el servicio esté iniciado |
 | `Error Locating Server/Instance Specified` | El nombre de instancia no coincide | Ejecuta `verificar_rnf.ps1` sin parámetros para detectarla, o pasa `-ServerInstance` correcto |
-| `Cannot open database "..."` | Falta crear/cargar la base | Ejecuta las migraciones 05–12 y `14_estado_inicial_limpio.sql` con tu nombre de base (§0) |
+| `Cannot open database "..."` | Falta crear/cargar la base | Ejecuta las migraciones 05–15 y `14_estado_inicial_limpio.sql` con tu nombre de base (§0) |
 | "Tu acceso expiró (24 h)" | Venció el JWT | Entrar de nuevo; es el comportamiento esperado de RF05 |
 | `An invalid keyword 'CharacterSet'` | DSN con `CharacterSet` | Quitarlo: `pdo_sqlsrv` usa UTF-8 por defecto |
 | `Login failed for user` | Autenticación | Usar Windows (`DB_USER = null`) o crear login SQL |

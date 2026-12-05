@@ -31,7 +31,7 @@ responsabilidad y ética profesional.
 | Necesito... | Abrir |
 |---|---|
 | Ver el sistema | `http://localhost/salci/login.php` |
-| Recrear la base en cero | [`db/01_schema.sql`](db/01_schema.sql) → [`db/12_eliminar_producto.sql`](db/12_eliminar_producto.sql) → [`db/14_estado_inicial_limpio.sql`](db/14_estado_inicial_limpio.sql) |
+| Recrear la base en cero | [`db/01_schema.sql`](db/01_schema.sql) → [`db/12_eliminar_producto.sql`](db/12_eliminar_producto.sql) → [`db/15_migracion_despacho_salida.sql`](db/15_migracion_despacho_salida.sql) → [`db/14_estado_inicial_limpio.sql`](db/14_estado_inicial_limpio.sql) |
 | Cargar datos de demostración (opcional) | [`db/02_seed.sql`](db/02_seed.sql) |
 | Ver las 4 consultas de la pauta | [`db/03_queries.sql`](db/03_queries.sql) |
 | Generar/verificar respaldo | [`db/04_backup.sql`](db/04_backup.sql) |
@@ -39,6 +39,7 @@ responsabilidad y ética profesional.
 | Probar CRUD 1, 1:N y N:N sin ensuciar la BD | [`db/13_crud_demostracion.sql`](db/13_crud_demostracion.sql) |
 | Verificar RNF y RF13 | [`verificar_rnf.ps1`](verificar_rnf.ps1) |
 | Ver evidencia SQL de RNF | [`db/10_verificacion_rnf.sql`](db/10_verificacion_rnf.sql) |
+| Conciliar inventario, kardex y transferencias | [`db/16_verificacion_movimientos.sql`](db/16_verificacion_movimientos.sql) |
 | Guion para defender | [`docs/defensa.md`](docs/defensa.md) |
 | Cómo funcionan los scripts y el backend por dentro | [`docs/flujo-interno.md`](docs/flujo-interno.md) |
 | Presentación para Canva (PPTX + PDF) | [`docs/presentacion/`](docs/presentacion/) |

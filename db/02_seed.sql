@@ -202,7 +202,7 @@ INSERT INTO transacciones (tipo, producto_id, sucursal_id, cantidad, stock_resul
 -- 6.5 Recalcular el saldo acumulado de cada movimiento
 ;WITH mov AS (
     SELECT id, producto_id, sucursal_id, fecha,
-           CASE WHEN tipo IN ('SALIDA','TRANSFERENCIA_SALIDA','AJUSTE')
+           CASE WHEN tipo IN ('SALIDA','DESPACHO_SALIDA','TRANSFERENCIA_SALIDA','AJUSTE')
                 THEN -cantidad ELSE cantidad END AS delta
     FROM transacciones
 ), calc AS (
@@ -225,7 +225,7 @@ INSERT INTO inventario (producto_id, sucursal_id, stock, created_by, updated_by)
 SELECT producto_id, sucursal_id, SUM(delta), 'seed', 'seed'
 FROM (
     SELECT producto_id, sucursal_id,
-           CASE WHEN tipo IN ('SALIDA','TRANSFERENCIA_SALIDA','AJUSTE')
+           CASE WHEN tipo IN ('SALIDA','DESPACHO_SALIDA','TRANSFERENCIA_SALIDA','AJUSTE')
                 THEN -cantidad ELSE cantidad END AS delta
     FROM transacciones
 ) x

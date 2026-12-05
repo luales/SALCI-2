@@ -216,6 +216,14 @@ SELECT  t.id,
         p.sku,
         s.nombre                       AS sucursal,
         t.cantidad,
+        -- Cantidad firmada: negativa para salidas, positiva para entradas.
+        CASE
+            WHEN t.tipo IN ('SALIDA','DESPACHO_SALIDA','TRANSFERENCIA_SALIDA') THEN -t.cantidad
+            WHEN t.tipo = 'AJUSTE' AND t.lote_id IS NOT NULL THEN -t.cantidad
+            WHEN t.tipo = 'AJUSTE' AND t.venta_detalle_id IS NOT NULL THEN t.cantidad
+            WHEN t.tipo = 'AJUSTE' THEN -t.cantidad
+            ELSE t.cantidad
+        END                            AS movimiento,
         t.stock_resultante,
         u.username                     AS responsable,
         l.numero_lote,

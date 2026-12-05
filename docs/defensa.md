@@ -51,7 +51,7 @@ Mostrar `docs/MER-corregido.md` o `db/diagrama.dbml` y decir:
 | 5 | **Punto de venta** → agregar el producto → **Cobrar** | Se crea `ventas` + `venta_detalle` en una sola transacción, descuenta `inventario`, inserta movimiento y muestra el ticket. Captura `pos.png`. |
 | 6 | **Ventas** → **Ver** ticket → **Anular** | CRUD de la tabla N:N: lectura del comprobante y baja que devuelve stock con `AJUSTE`. Captura `ventas.png`. |
 | 7 | **Productos** → eliminar un producto de prueba | Borrado físico con confirmación; se limpia inventario, lotes, movimientos, ventas, despachos y alertas asociadas. Se vuelve a crear si se necesita para el resto del recorrido. |
-| 8 | **Despachos** → crear → `EN_RUTA` → `COMPLETADO`, y **Transferencias** entre sedes | RF09/RF12 con estados, `fecha_entrega` y un mismo `grupo_id` para salida/ingreso. Capturas `despachos.png`, `transferencias.png`. |
+| 8 | **Despachos** → crear → `EN_RUTA` → `COMPLETADO`, y **Transferencias** entre sedes | RF09/RF12 con estados, `fecha_entrega`, `DESPACHO_SALIDA` cuando no hay venta y un mismo `grupo_id` para salida/ingreso. En Reportes se ve la columna **Movimiento** con signo. Capturas `despachos.png`, `transferencias.png`. |
 | 9 | **Usuarios** y **Sucursales** | RF06/RF07: alta de OPERADOR con sucursal, edición y baja lógica; bloqueo de última cuenta ADMIN y de sucursales con usuarios/stock/movimientos. Capturas `usuarios.png`, `sucursales.png`. |
 | 10 | **Reportes** → filtrar por sucursal → descargar CSV | RF13/RF14: dashboard, stock en vivo, tablas 1/2/N:N y CSV con BOM UTF-8 con los datos recién creados. Captura `reportes.png`. |
 
@@ -104,6 +104,13 @@ Se emite un JWT HS256 firmado con `JWT_SECRET` que lleva `sub`, `rol`,
 `suc` y `exp` a 24 h. Se guarda dentro de la sesión PHP (cookie HttpOnly y
 SameSite=Lax) para no exponerlo a JavaScript; `auth_require()` valida firma y
 vencimiento antes de cada página. Al vencer, cierra sesión y avisa en el login.
+
+**¿Por qué un despacho con venta no vuelve a descontar stock?**
+Porque la venta del POS ya lo descontó al cobrar. El despacho con folio solo
+controla la entrega física y valida que la suma despachada no supere lo vendido.
+El despacho sin folio es una salida independiente: al completarse descuenta stock
+y registra `DESPACHO_SALIDA`. En el kardex la columna **Movimiento** muestra el
+signo (`-` salida, `+` ingreso) para evitar ambigüedad.
 
 **¿Por qué el producto se elimina pero las ventas no?**
 La pauta pide un CRUD real de la tabla 1: crear, leer, actualizar y **borrar**.

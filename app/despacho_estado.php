@@ -17,23 +17,26 @@ if ($id <= 0 || !in_array($estado, ['EN_RUTA', 'COMPLETADO', 'CANCELADO'], true)
 
 try {
     op_tx($pdo, static function () use ($pdo, $id, $estado, $user): void {
+        /* Bloquea la fila: dos clics simultáneos no pueden completar dos veces
+           el mismo despacho ni descontar stock dos veces. */
         $st = $pdo->prepare(
-            'SELECT estado, sucursal_id
-               FROM despachos_pendientes WHERE id = :id'
+            'SELECT id, estado, producto_id, sucursal_id, cantidad, venta_id
+               FROM despachos_pendientes WITH (UPDLOCK, ROWLOCK)
+              WHERE id = :id'
         );
         $st->execute([':id' => $id]);
-        $fila = $st->fetch();
+        $despacho = $st->fetch();
 
-        if (!$fila) {
+        if (!$despacho) {
             throw new RuntimeException('El despacho no existe.');
         }
 
         if (!op_admin($user)
-            && (int) $fila['sucursal_id'] !== (int) $user['sucursal_id']) {
+            && (int) $despacho['sucursal_id'] !== (int) $user['sucursal_id']) {
             throw new RuntimeException('No tienes acceso a despachos de otra sucursal.');
         }
 
-        $actual = (string) $fila['estado'];
+        $actual = (string) $despacho['estado'];
 
         $permitido = match ($actual) {
             'PENDIENTE' => in_array($estado, ['EN_RUTA', 'CANCELADO'], true),
@@ -45,27 +48,61 @@ try {
             throw new RuntimeException('Transición de estado no permitida.');
         }
 
-        /* RF01: la entrega sin venta asociada es una salida de almacen. */
-        $mov = $pdo->prepare(
-            'SELECT producto_id, sucursal_id, cantidad, venta_id
-               FROM despachos_pendientes WHERE id = :id'
-        );
-        $mov->execute([':id' => $id]);
-        $despacho = $mov->fetch();
+        if ($estado === 'COMPLETADO') {
+            if ($despacho['venta_id'] === null) {
+                /* Despacho sin venta: salida física real de almacén.
+                   Queda en el kardex como DESPACHO_SALIDA. */
+                op_mover_stock(
+                    $pdo,
+                    (int) $despacho['producto_id'],
+                    (int) $despacho['sucursal_id'],
+                    -((int) $despacho['cantidad']),
+                    'DESPACHO_SALIDA',
+                    $user
+                );
+            } else {
+                /* Despacho con venta: el POS ya descontó el stock. No se
+                   vuelve a descontar; solo se valida que la venta siga
+                   completada y que no se despache más de lo vendido. */
+                $st = $pdo->prepare(
+                    'SELECT v.sucursal_id, v.estado,
+                            ISNULL((SELECT SUM(d.cantidad)
+                                      FROM venta_detalle d
+                                     WHERE d.venta_id = v.id
+                                       AND d.producto_id = :producto_vendido), 0) AS vendidos,
+                            ISNULL((SELECT SUM(dp.cantidad)
+                                      FROM despachos_pendientes dp
+                                     WHERE dp.venta_id = v.id
+                                       AND dp.producto_id = :producto_despachado
+                                       AND dp.id <> :despacho
+                                       AND dp.estado <> \'CANCELADO\'), 0) AS despachados
+                       FROM ventas v
+                      WHERE v.id = :venta'
+                );
+                $st->execute([
+                    ':venta'                => (int) $despacho['venta_id'],
+                    ':producto_vendido'     => (int) $despacho['producto_id'],
+                    ':producto_despachado'  => (int) $despacho['producto_id'],
+                    ':despacho'             => $id,
+                ]);
+                $ventaFila = $st->fetch();
 
-        if (!$despacho) {
-            throw new RuntimeException('El despacho no existe.');
-        }
+                if (!$ventaFila || $ventaFila['estado'] !== 'COMPLETADA') {
+                    throw new RuntimeException('La venta asociada ya no está completada.');
+                }
 
-        if ($estado === 'COMPLETADO' && $despacho['venta_id'] === null) {
-            op_mover_stock(
-                $pdo,
-                (int) $despacho['producto_id'],
-                (int) $despacho['sucursal_id'],
-                -((int) $despacho['cantidad']),
-                'AJUSTE',
-                $user
-            );
+                if ((int) $ventaFila['sucursal_id'] !== (int) $despacho['sucursal_id']) {
+                    throw new RuntimeException('La venta asociada pertenece a otra sucursal.');
+                }
+
+                $pendiente = (int) $ventaFila['vendidos'] - (int) $ventaFila['despachados'];
+                if ($pendiente < (int) $despacho['cantidad']) {
+                    throw new RuntimeException(
+                        'La venta solo tiene ' . max(0, $pendiente)
+                        . ' unidad(es) pendiente(s) de despacho para ese producto.'
+                    );
+                }
+            }
         }
 
         $aud = op_auditoria($user);

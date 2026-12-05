@@ -62,6 +62,10 @@ $productos = $pdo->query(
                 Descuento en origen, incremento en destino y dos filas de kardex
                 con el mismo <code>grupo_id</code>. Origen y destino deben ser distintos.
             </p>
+            <p class="nota">
+                El stock total no cambia: baja en la sucursal de origen y sube en la de destino.
+                En el kardex verás <strong>-cantidad</strong> en origen y <strong>+cantidad</strong> en destino.
+            </p>
         </section>
 
         <?php render_flash_op(); ?>
@@ -152,7 +156,9 @@ $productos = $pdo->query(
                             <td><?= $m['tipo'] === 'TRANSFERENCIA_SALIDA' ? 'Salida' : 'Ingreso' ?></td>
                             <td><?= e((string) $m['sku']) ?> · <?= e((string) $m['producto']) ?></td>
                             <td><?= e((string) $m['sucursal']) ?></td>
-                            <td><?= (int) $m['cantidad'] ?></td>
+                            <td>
+                                <strong><?= $m['tipo'] === 'TRANSFERENCIA_SALIDA' ? '-' : '+' ?><?= (int) $m['cantidad'] ?></strong>
+                            </td>
                             <td><?= (int) $m['stock_resultante'] ?></td>
                             <td><?= e(substr((string) $m['fecha'], 0, 16)) ?></td>
                             <td><?= e((string) $m['username']) ?></td>

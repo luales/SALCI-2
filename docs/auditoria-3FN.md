@@ -206,7 +206,7 @@ y conviene declararlas explícitamente en el informe:
 |---------|---------------------|
 | `ventas.sucursal_id` | La venta debe conservar la sede donde ocurrió, aunque el operador sea reasignado después. Es un hecho histórico, no un dato derivado. |
 | `transacciones.stock_resultante` | Snapshot del kardex: permite auditar el saldo de cada movimiento sin recalcular toda la historia. |
-| `transacciones.producto_id`, `sucursal_id` | Necesarios para AJUSTE y TRANSFERENCIA, que no tienen documento de origen. |
+| `transacciones.producto_id`, `sucursal_id` | Necesarios para AJUSTE, DESPACHO_SALIDA y TRANSFERENCIA, que no tienen documento de origen. |
 | `inventario.stock` | Saldo operativo para el POS; se actualiza en la misma transacción. El kardex es la fuente de verdad. |
 | `ventas.subtotal/iva/total` | Valor emitido al cliente. Si mañana cambia un precio, la venta histórica no debe cambiar. |
 | `venta_detalle.subtotal` | Columna calculada: el SGBD garantiza que no se desincronice. |
@@ -253,5 +253,5 @@ y conviene declararlas explícitamente en el informe:
 | ¿Por qué guardar `stock` si se puede sumar el kardex? | Porque el POS necesita el saldo en tiempo real (RNF01, < 500 ms) y el kardex es la fuente de verdad para auditoría. Se actualizan en la misma transacción. |
 | ¿Por qué `stock_resultante` si se recalcula? | Para auditar cada movimiento sin recorrer toda la historia. Si el kardex y el saldo difieren, el campo permite detectar el punto exacto. |
 | ¿Por qué el total en `ventas` si es la suma del detalle? | Porque es el monto emitido al cliente. Un cambio futuro de precios no debe alterar una venta pasada. |
-| ¿`transacciones` no es una tabla "para todo"? | No: es un kardex, un registro por movimiento. Los `CHECK` obligan a que cada tipo tenga su documento (`SALIDA` exige `venta_detalle_id`, `INGRESO` admite `lote_id`, las transferencias comparten `grupo_id`). |
+| ¿`transacciones` no es una tabla "para todo"? | No: es un kardex, un registro por movimiento. Los `CHECK` obligan a que cada tipo tenga su documento (`SALIDA` exige `venta_detalle_id`, `INGRESO` admite `lote_id`, `DESPACHO_SALIDA` no lleva documento y las transferencias comparten `grupo_id`). |
 | ¿Por qué `productos` tiene `sku` único y no `id` como clave natural? | Se usa clave sustitutiva `id` para las FK y `sku` como clave candidata de negocio, que es la que garantiza la unicidad del catálogo. |

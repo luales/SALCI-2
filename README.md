@@ -51,6 +51,8 @@ SALCI-2/
 │  ├─ 12_eliminar_producto.sql     sp_producto_eliminar (borrado físico, CRUD 1)
 │  ├─ 13_crud_demostracion.sql     prueba CRUD 1, 1:N y N:N con ROLLBACK
 │  ├─ 14_estado_inicial_limpio.sql  1 sucursal + admin, resto en cero
+│  ├─ 15_migracion_despacho_salida.sql  tipo DESPACHO_SALIDA para el kardex
+│  ├─ 16_verificacion_movimientos.sql  concilia inventario, kardex y transferencias
 │  └─ diagrama.dbml     modelo para dbdiagram.io (Figura 3)
 ├─ docs/
 │  ├─ MER-corregido.md  corrección RF15/RF08 + normalización
@@ -58,6 +60,7 @@ SALCI-2/
 │  ├─ como-ejecutar.md  guía para clonar y ejecutar en otro PC
 │  ├─ defensa.md        guion de presentación y respuestas probables
 │  ├─ mapa-modulos.md   qué hace cada pantalla y dónde se repiten funciones
+│  ├─ flujo-interno.md  ciclo de una petición y flujo de stock/kardex
 │  ├─ rf02-resend.md    correo/webhook de alertas RF02
 │  ├─ rnf.md            requerimientos no funcionales RNF01–RNF06
 │  ├─ diagramas-y-casos-de-uso.md  especificaciones CU y textos secciones 5–7 APA
@@ -195,13 +198,19 @@ sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\07_migracion_lotes_anulado.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -I -i db\08_migracion_auditoria.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\09_migracion_ajuste_origen.sql
 sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\12_eliminar_producto.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\15_migracion_despacho_salida.sql
+sqlcmd -S .\SQLEXPRESS -E -C -f 65001 -i db\16_verificacion_movimientos.sql
 ```
 
 La migración 08 agrega las columnas de auditoría de RF13; se ejecuta con
 `-I` para forzar `QUOTED_IDENTIFIER ON` en la sesión de `sqlcmd` (el propio
 script ya lo activa). La 09 ajusta `ck_transacciones_origen` para que una
 reversa `AJUSTE` pueda conservar el `lote_id` (RF04) o el
-`venta_detalle_id` (RF15) sin perder la auditoría.
+`venta_detalle_id` (RF15) sin perder la auditoría. La 15 agrega el tipo
+`DESPACHO_SALIDA` para que una salida física por despacho no se confunda con
+un ajuste de inventario. La 16 es solo de lectura: concilia `inventario` contra
+el último saldo y la suma firmada del kardex, y valida que cada transferencia
+tenga su pareja salida/ingreso. Cada bloque debe devolver 0 filas.
 
 `14_estado_inicial_limpio.sql` **borra** todos los datos y deja solo Chillán y
 el admin. `02_seed.sql` hace lo mismo pero carga los datos de demostración; es
@@ -407,10 +416,18 @@ movimiento `AJUSTE` y marca `lotes.anulado = 1`, sin destruir el historial.
 
 `despachos.php` registra solicitudes por sucursal con comprador independiente
 (RF08) y avanza `PENDIENTE → EN_RUTA → COMPLETADO`, con `fecha_entrega` y
-auditoría; cancelar es una baja lógica del estado. `transferencias.php` exige
-origen ≠ destino, stock suficiente en origen y crea dos asientos con el mismo
-`grupo_id`: `TRANSFERENCIA_SALIDA` y `TRANSFERENCIA_INGRESO`. El operador solo
-puede transferir desde su propia sucursal.
+auditoría; cancelar es una baja lógica del estado. Si el despacho **no** tiene
+folio de venta, al completarse descuenta stock y registra `DESPACHO_SALIDA` en
+el kardex; si tiene folio, el stock ya lo descontó el POS y el despacho no lo
+vuelve a descontar (la pantalla lo indica). La creación valida stock disponible
+y la suma acumulada de despachos contra lo vendido; la transición bloquea la
+fila para evitar completar dos veces el mismo despacho.
+
+`transferencias.php` exige origen ≠ destino, stock suficiente en origen y crea
+dos asientos con el mismo `grupo_id`: `TRANSFERENCIA_SALIDA` y
+`TRANSFERENCIA_INGRESO`. El operador solo puede transferir desde su propia
+sucursal. El kardex muestra una columna **Movimiento** con signo (`-` salida,
+`+` ingreso), para que el efecto sobre el stock sea visible sin ambigüedad.
 
 ### 6.6 Usuarios y sucursales (RF06/RF07)
 

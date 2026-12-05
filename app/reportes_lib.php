@@ -155,7 +155,7 @@ function csv_informe(PDO $pdo, string $tipo, int $sucursalId): array
         'ventas'       => ['venta', 'fecha', 'sucursal', 'comprador', 'cajero', 'sku', 'producto', 'cantidad', 'precio_unitario', 'subtotal'],
         'proveedores'  => ['id', 'rut', 'proveedor', 'telefono', 'email', 'lotes_recibidos', 'unidades_ingresadas', 'primera_entrega', 'ultima_entrega'],
         'alertas'      => ['id', 'fecha', 'sucursal', 'sku', 'producto', 'stock_al_momento', 'stock_minimo', 'mensaje'],
-        'kardex'       => ['id', 'fecha', 'tipo', 'sku', 'sucursal', 'cantidad', 'stock_resultante', 'responsable', 'numero_lote', 'venta'],
+        'kardex'       => ['id', 'fecha', 'tipo', 'sku', 'sucursal', 'cantidad', 'movimiento', 'stock_resultante', 'responsable', 'numero_lote', 'venta'],
     ];
 
     if (!isset($cabeceras[$tipo])) {
@@ -247,6 +247,13 @@ function csv_informe(PDO $pdo, string $tipo, int $sucursalId): array
                            p.sku,
                            s.nombre AS sucursal,
                            t.cantidad,
+                           CASE
+                               WHEN t.tipo IN (\'SALIDA\',\'DESPACHO_SALIDA\',\'TRANSFERENCIA_SALIDA\') THEN -t.cantidad
+                               WHEN t.tipo = \'AJUSTE\' AND t.lote_id IS NOT NULL THEN -t.cantidad
+                               WHEN t.tipo = \'AJUSTE\' AND t.venta_detalle_id IS NOT NULL THEN t.cantidad
+                               WHEN t.tipo = \'AJUSTE\' THEN -t.cantidad
+                               ELSE t.cantidad
+                           END AS movimiento,
                            t.stock_resultante,
                            u.username AS responsable,
                            l.numero_lote,

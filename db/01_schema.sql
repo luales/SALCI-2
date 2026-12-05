@@ -261,6 +261,7 @@ GO
    tipo:
      INGRESO               entrada de mercaderia (lote opcional, RF04)
      SALIDA                salida por venta POS (venta_detalle_id exigido)
+     DESPACHO_SALIDA       salida fisica por despacho sin venta asociada (RF09)
      TRANSFERENCIA_SALIDA  egreso en la sucursal de origen
      TRANSFERENCIA_INGRESO ingreso en la sucursal de destino
      AJUSTE                correccion de inventario / merma
@@ -290,16 +291,17 @@ CREATE TABLE transacciones (
     CONSTRAINT fk_transacciones_venta        FOREIGN KEY (venta_detalle_id) REFERENCES venta_detalle(id),
     CONSTRAINT fk_transacciones_usuario      FOREIGN KEY (usuario_id)       REFERENCES usuarios(id),
     CONSTRAINT ck_transacciones_tipo         CHECK (tipo IN ('INGRESO','SALIDA',
+                                                             'DESPACHO_SALIDA',
                                                              'TRANSFERENCIA_SALIDA',
                                                              'TRANSFERENCIA_INGRESO','AJUSTE')),
     CONSTRAINT ck_transacciones_cantidad     CHECK (cantidad > 0),
     CONSTRAINT ck_transacciones_stock        CHECK (stock_resultante >= 0),
     -- Coherencia entre el tipo de movimiento y su documento de origen.
-    -- AJUSTE puede tender la reversa de un lote (RF04) o de una venta (RF15).
+    -- AJUSTE puede ser la reversa de un lote (RF04) o de una venta (RF15).
     CONSTRAINT ck_transacciones_origen       CHECK (
            (tipo = 'INGRESO' AND venta_detalle_id IS NULL)
         OR (tipo = 'SALIDA'  AND venta_detalle_id IS NOT NULL)
-        OR (tipo IN ('TRANSFERENCIA_SALIDA','TRANSFERENCIA_INGRESO')
+        OR (tipo IN ('DESPACHO_SALIDA','TRANSFERENCIA_SALIDA','TRANSFERENCIA_INGRESO')
             AND lote_id IS NULL AND venta_detalle_id IS NULL)
         OR (tipo = 'AJUSTE' AND (lote_id IS NULL OR venta_detalle_id IS NULL))),
     -- Solo las transferencias viajan en pareja

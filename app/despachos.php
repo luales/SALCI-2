@@ -122,6 +122,13 @@ $compradorSel = (int) ($_GET['comprador_id'] ?? 0);
                 <label for="venta_id">Folio de venta (opcional)</label>
                 <input id="venta_id" name="venta_id" type="number" min="1" step="1">
 
+                <p class="nota">
+                    Si indicas un folio de venta, el stock ya fue descontado por el POS
+                    y el despacho no vuelve a descontarlo. Sin folio, al pasar a
+                    <strong>COMPLETADO</strong> se descuenta el stock y queda como
+                    <code>DESPACHO_SALIDA</code> en el kardex.
+                </p>
+
                 <p class="acciones">
                     <button class="boton" type="submit">Registrar despacho</button>
                     <a class="btn-mini btn-secundario"
@@ -155,7 +162,17 @@ $compradorSel = (int) ($_GET['comprador_id'] ?? 0);
                             <td><?= e((string) $d['comprador']) ?></td>
                             <td><?= e((string) $d['destino']) ?></td>
                             <td><?= (int) $d['cantidad'] ?></td>
-                            <td><strong><?= e((string) $d['estado']) ?></strong></td>
+                            <td>
+                                <strong><?= e((string) $d['estado']) ?></strong>
+                                <br>
+                                <small>
+                                    <?php if ($d['venta']): ?>
+                                        Venta #<?= (int) $d['venta'] ?> · stock ya descontado
+                                    <?php else: ?>
+                                        Salida de almacén
+                                    <?php endif; ?>
+                                </small>
+                            </td>
                             <td><?= e(substr((string) $d['fecha_creacion'], 0, 16)) ?></td>
                             <td><?= $d['fecha_entrega'] ? e(substr((string) $d['fecha_entrega'], 0, 16)) : '—' ?></td>
                             <td>

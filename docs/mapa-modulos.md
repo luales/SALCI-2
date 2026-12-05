@@ -19,7 +19,7 @@ Se basa en el código de `app/`, no solo en el README.
 | **Ingresos** (`ingresos.php`) | Da entrada de stock creando un **lote** con producto, proveedor opcional, cantidad y fecha; edita lote y lo anula. | INSERT/UPDATE `lotes`; vía `op_mover_stock()`: UPDATE `inventario` + INSERT `transacciones` | Crear: ambos. Editar/anular: ADMIN | `INGRESO` (+) y `AJUSTE` (-) al anular; RF02 |
 | **Proveedores** (`proveedores.php`) | ABM con baja lógica; muestra lotes y unidades por proveedor. | INSERT/UPDATE `proveedores`; UPDATE `activo` | Listar: ambos. Escribir: ADMIN | Ninguno |
 | **Compradores** (`compradores.php`) | Alta de compradores y contadores de ventas/despachos. No hay edición ni baja. | INSERT `compradores`; SELECT `ventas`, `despachos_pendientes` | Ambos | Ninguno |
-| **Despachos** (`despachos.php`) | Solicita despacho, lo pasa a `EN_RUTA`, `COMPLETADO` o `CANCELADO`. Puede llevar folio de venta. | INSERT/UPDATE `despachos_pendientes`; si se completa **sin venta**, `op_mover_stock()` | Ambos; ADMIN elige sede | `AJUSTE` (-) solo al completar sin `venta_id`; RF02 |
+| **Despachos** (`despachos.php`) | Solicita despacho, lo pasa a `EN_RUTA`, `COMPLETADO` o `CANCELADO`. Puede llevar folio de venta. | INSERT/UPDATE `despachos_pendientes`; si se completa **sin venta**, `op_mover_stock()` | Ambos; ADMIN elige sede | `DESPACHO_SALIDA` (-) solo al completar sin `venta_id`; RF02 |
 | **Transferencias** (`transferencias.php`) | Mueve stock entre sedes con dos asientos unidos por `grupo_id`. | UPDATE `inventario` (origen −/destino +); 2 INSERT `transacciones` | Ambos; OPERADOR solo fija origen | `TRANSFERENCIA_SALIDA` + `TRANSFERENCIA_INGRESO`; RF02 |
 | **Ventas** (`ventas.php`) | Consulta ventas con filtro de sede, ve ticket y **anula** (devuelve stock). El alta no está aquí: viene del POS. | SELECT `ventas`; anulación INSERT `transacciones` (`AJUSTE`), UPDATE `inventario`, `ventas`, `despachos_pendientes` | Menú ADMIN-only, pero `ventas.php` **no valida rol**; anular sí es ADMIN | `AJUSTE` (+) por línea; RF02 |
 | **Usuarios** (`usuarios.php`) | Alta/edición con hash propio, baja/reactivación lógica y protección del último ADMIN. | INSERT/UPDATE `usuarios`; UPDATE `activo` | ADMIN estricto | Ninguno |
@@ -45,7 +45,7 @@ Se basa en el código de `app/`, no solo en el README.
 
 8. **Compradores se crean desde 3 entradas distintas** (`compradores.php`, POS y Despachos) mediante el parámetro `volver`; a diferencia de proveedores/usuarios/sucursales, no tiene baja lógica ni edición.
 
-9. **Despachos tiene dos escritores de estado:** `despacho_estado.php` y `venta_anular.php` (que los cancela al anular la venta). Solo el primero descuenta stock, y solo si no hay venta asociada.
+9. **Despachos tiene dos escritores de estado:** `despacho_estado.php` y `venta_anular.php` (que los cancela al anular la venta). Solo el primero descuenta stock, y solo si no hay venta asociada; en ese caso registra `DESPACHO_SALIDA`.
 
 10. **RF13 vs RF02 se nombran mal en algunos comentarios.** RF13 = auditoría; RF02 = alertas de stock. Los triggers de RF13 se disparan en casi todos los módulos que escriben `updated_*`.
 
